@@ -3,6 +3,10 @@
 export const NAMES = { platform: "Smart English Arena", board: "Smart Battle", live: "Smart Quiz" };
 
 const EN = {
+  livePick: "Choose a quiz", liveOnlyChoice: "Smart Quiz uses the multiple choice and true/false questions of a quiz.", liveNoQuizzes: "No quiz with multiple choice questions yet. Generate one with AI or save a topic from the Grammar Library.",
+  liveNoQs: "This quiz has no multiple choice or true/false questions for Smart Quiz.", liveNoBackend: "Smart Quiz needs the Activity Hub website (internet connection).", liveConnErr: "Connection problem. Check the internet.",
+  liveGoTo: "On your phone, open", liveEnterPin: "and enter the game PIN", liveQs: "Questions", liveKick: "Click to remove", liveWaiting: "Waiting for students to join…",
+  liveAnswers: "answers", liveSkip: "Show results", liveScores: "Scoreboard", liveTop: "Top 5", liveFinal: "Final results", liveNext: "Next question",
   aiNav: "AI Generator", aiTitle: "AI Quiz Generator", aiSub: "Choose the level and topic. Gemini writes the questions with explanations; you check, edit and save them.",
   aiTopicPh: "e.g. Present Perfect vs Past Simple", aiCount: "Number of questions", aiExplainLang: "Explanation language", aiTypes: "Question types",
   aiLiveHint: "Multiple choice and True/False questions also work in Smart Quiz (phones).", aiNotes: "Notes for the AI (optional)",
@@ -79,6 +83,10 @@ const EN = {
 };
 
 const UZ = {
+  livePick: "Testni tanlash", liveOnlyChoice: "Smart Quiz testdagi variantli va To‘g‘ri/Noto‘g‘ri savollardan foydalanadi.", liveNoQuizzes: "Hali variantli savolli test yo‘q. AI bilan yarating yoki Grammatika kutubxonasidan mavzu saqlang.",
+  liveNoQs: "Bu testda Smart Quiz uchun variantli yoki To‘g‘ri/Noto‘g‘ri savol yo‘q.", liveNoBackend: "Smart Quiz Activity Hub saytida ishlaydi (internet kerak).", liveConnErr: "Aloqa muammosi. Internetni tekshiring.",
+  liveGoTo: "Telefoningizda oching", liveEnterPin: "va o‘yin PIN kodini kiriting", liveQs: "Savollar", liveKick: "Chiqarish uchun bosing", liveWaiting: "O‘quvchilar qo‘shilishini kutyapmiz…",
+  liveAnswers: "javob", liveSkip: "Natijani ko‘rsatish", liveScores: "Reyting", liveTop: "Eng yaxshi 5", liveFinal: "Yakuniy natija", liveNext: "Keyingi savol",
   aiNav: "AI generator", aiTitle: "AI test generatori", aiSub: "Daraja va mavzuni tanlang. Gemini savollarni izohlari bilan yozadi; siz tekshirib, tahrirlab saqlaysiz.",
   aiTopicPh: "masalan: Present Perfect vs Past Simple", aiCount: "Savollar soni", aiExplainLang: "Izoh tili", aiTypes: "Savol turlari",
   aiLiveHint: "Variantli va To‘g‘ri/Noto‘g‘ri savollar Smart Quiz’da (telefonda) ham ishlaydi.", aiNotes: "AI uchun izoh (ixtiyoriy)",

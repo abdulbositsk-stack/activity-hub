@@ -5,6 +5,7 @@ import { configure as configureAudio, TRACKS, sfx } from "./audio.js";
 import { $, $$, esc, toast, modal, confirmBox, exampleHtml } from "./ui.js";
 import { openSetup, resumeGame } from "./game.js";
 import { viewAi } from "./ai.js";
+import { openLive } from "./live.js";
 
 export let settings = S.loadSettings();
 export function updateSettings(patch) { Object.assign(settings, patch); S.saveSettings(settings); applySettings(); }
@@ -66,12 +67,24 @@ function viewHome() {
     <div class="modes">
       <div class="mode board"><div class="ico">🏆</div><h2>${esc(NAMES.board)}</h2><p>${esc(t("modeBoardDesc"))}</p>
         <div class="row"><a class="btn gold" href="#/library">${esc(t("openLibrary"))}</a><a class="btn ghost" href="#/bank">${esc(t("openBank"))}</a></div></div>
-      <div class="mode live"><span class="tag soon">${esc(t("comingSoon"))}</span><div class="ico">📱</div><h2>${esc(NAMES.live)}</h2><p>${esc(t("modeLiveDesc"))}</p>
-        <div class="row"><button class="btn primary" disabled>${esc(t("play"))}</button></div></div>
+      <div class="mode live"><div class="ico">📱</div><h2>${esc(NAMES.live)}</h2><p>${esc(t("modeLiveDesc"))}</p>
+        <div class="row"><button class="btn primary" id="liveBtn">▶ ${esc(t("livePick"))}</button><a class="btn ghost" href="#/ai">✨ ${esc(t("aiNav"))}</a></div></div>
     </div>
   </div>`;
   $("#resumeBtn")?.addEventListener("click", () => resumeGame(saved));
+  $("#liveBtn").onclick = pickLiveQuiz;
   $("#discardBtn")?.addEventListener("click", () => { S.clearSession(); viewHome(); });
+}
+
+// Choose a quiz for Smart Quiz (only multiple choice / true-false questions are used).
+function pickLiveQuiz() {
+  const mine = S.listQuizzes().filter((q) => S.liveQuestions(q).length).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+  modal((box, close) => {
+    box.innerHTML = `<h2>📱 ${esc(NAMES.live)} · ${esc(t("pickQuiz"))}</h2><p class="muted" style="margin-top:-8px">${esc(t("liveOnlyChoice"))}</p>
+      <div class="list">${mine.map((q) => `<button class="item" style="text-align:left" data-id="${esc(q.id)}"><div><h3>${esc(q.title)}</h3><div class="meta"><span>${S.liveQuestions(q).length} ${esc(t("questions"))}</span>${q.level ? `<span class="tag">${esc(q.level)}</span>` : ""}</div></div><span class="btn sm primary">▶</span></button>`).join("") || `<div class="empty">${esc(t("liveNoQuizzes"))}</div>`}</div>
+      <div class="row" style="margin-top:16px"><a class="btn ghost" href="#/ai">✨ ${esc(t("aiNav"))}</a><a class="btn ghost" href="#/bank">📘 ${esc(t("bank"))}</a></div>`;
+    box.onclick = (e) => { const it = e.target.closest("[data-id]"); if (it) { close(); openLive(S.getQuiz(it.dataset.id)); } else if (e.target.closest("a")) close(); };
+  });
 }
 
 /* ---------------- library ---------------- */
@@ -89,7 +102,7 @@ function viewLibrary() {
     const s = $("#libSearch").value.toLowerCase();
     const all = S.listQuizzes().filter((q) => !s || `${q.title} ${q.topic} ${q.level}`.toLowerCase().includes(s)).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
     $("#libList").innerHTML = all.length ? all.map((q) => `<div class="item" data-id="${esc(q.id)}"><div><h3>${esc(q.title)}</h3><div class="meta">${quizMeta(q)}<span>· ${esc(t("edited"))} ${new Date(q.updatedAt).toLocaleDateString()}</span></div></div>
-      <div class="row"><button class="btn sm gold" data-act="play">▶ ${esc(t("play"))}</button><button class="btn sm" data-act="edit">${esc(t("edit"))}</button>
+      <div class="row"><button class="btn sm gold" data-act="play">🏆 ${esc(NAMES.board)}</button><button class="btn sm primary" data-act="live" ${S.liveQuestions(q).length ? "" : "disabled"}>📱 ${esc(NAMES.live)}</button><button class="btn sm" data-act="edit">${esc(t("edit"))}</button>
       <button class="btn sm ghost" data-act="dup">${esc(t("duplicate"))}</button><button class="btn sm ghost" data-act="exp">${esc(t("export"))}</button><button class="btn sm ghost" data-act="del" title="${esc(t("delete"))}">🗑</button></div></div>`).join("")
       : `<div class="empty">${esc(t("noQuizzes"))}<div class="row" style="justify-content:center;margin-top:14px"><a class="btn primary" href="#/create">${esc(t("createQuiz"))}</a><a class="btn ghost" href="#/bank">${esc(t("openBank"))}</a></div></div>`;
   };
@@ -100,6 +113,7 @@ function viewLibrary() {
     const id = b.closest(".item").dataset.id, q = S.getQuiz(id); if (!q) return;
     const act = b.dataset.act;
     if (act === "play") openSetup(q);
+    if (act === "live") openLive(q);
     if (act === "edit") go("edit/" + id);
     if (act === "dup") { const c = S.clone(q); c.id = S.uid("quiz"); c.title += " (" + t("copy") + ")"; S.saveQuiz(c); draw(); }
     if (act === "exp") S.downloadJson(q, S.safeName(q.title) + ".json");
@@ -149,11 +163,12 @@ function bankPreview(entry) {
     box.innerHTML = `<h2>${esc(entry.topic)}</h2><div class="meta" style="margin:-8px 0 16px"><span class="tag">${esc(t(entry.age.toLowerCase()))}</span><span class="tag">${esc(entry.level)}</span></div>
       ${quiz.categories.map((c) => `<h3 style="margin:16px 0 6px">${esc(c.name)}</h3>${c.questions.map((q) => `<div class="qrow" style="cursor:default"><span class="pts">${q.points}</span><div class="qt"><div>${esc(q.prompt)} ${q.text ? `<i class="muted">${esc(q.text)}</i>` : ""}</div><div class="a">✓ ${esc(q.answer)}</div></div><span></span></div>`).join("")}`).join("")}
       <div class="row" style="justify-content:flex-end;margin-top:20px;position:sticky;bottom:-24px;background:var(--surface);padding:12px 0">
-        <button class="btn ghost" data-a="save">${esc(t("saveToMine"))}</button><button class="btn" data-a="edit">${esc(t("edit"))}</button><button class="btn gold" data-a="play">▶ ${esc(t("play"))}</button></div>`;
+        <button class="btn ghost" data-a="save">${esc(t("saveToMine"))}</button><button class="btn" data-a="edit">${esc(t("edit"))}</button><button class="btn primary" data-a="live">📱 ${esc(NAMES.live)}</button><button class="btn gold" data-a="play">🏆 ${esc(NAMES.board)}</button></div>`;
     box.onclick = (e) => {
       const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
       close();
       if (a === "play") openSetup(quiz);
+      if (a === "live") openLive(quiz);
       if (a === "save") { S.saveQuiz(quiz); toast(t("saved")); }
       if (a === "edit") { S.saveQuiz(quiz); go("edit/" + quiz.id); }
     };
