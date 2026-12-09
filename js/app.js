@@ -156,6 +156,7 @@ function renderNav() {
   } else {
     $nav.innerHTML = `
       <a class="btn primary" href="#/new">+ Qo'shish</a>
+      <a class="btn ghost" href="battle-board/">🏆 Smart Arena</a>
       ${tgLink()}
       ${user.isAdmin ? `<a class="btn ghost" href="#/teachers">Ustozlar</a>` : ""}
       <a class="btn ghost" href="#/backup">Zaxira</a>

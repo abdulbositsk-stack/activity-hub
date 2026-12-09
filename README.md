@@ -60,3 +60,9 @@ supabase/schema.sql   baza, ruxsatlar va fayl ombori
 
 ## Eslatma
 Yuklangan HTML o'yinlar sayt bilan bir domenda ishlaydi, shuning uchun faqat ishonchli ustozlarni ro'yxatga qo'shing.
+
+## Smart English Arena (`battle-board/`)
+Grammatika bellashuvlari: **Smart Battle** (jamoalar proyektorda ballar taxtasidan savol tanlaydi) va
+**Smart Quiz** (o'quvchilar telefonda PIN bilan qo'shiladi, tez orada). Manzil: `<sayt>/battle-board/`.
+54 ta tayyor grammatika mavzusi, test muharriri, ingliz/o'zbek interfeysi, sinf hisobotlari.
+Testlar hozircha brauzerda saqlanadi; Eksport/Import bilan boshqa kompyuterga ko'chirish mumkin.

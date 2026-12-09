@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart English Arena</title>
+  <link rel="icon" type="image/png" href="../img/favicon.png">
+  <meta name="theme-color" content="#0a0f1f">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#/"><span class="brand-mark" id="brandMark">SE</span><span><span id="brandName">Smart English Arena</span><small id="brandOrg"></small></span></a>
+    <nav class="nav" id="nav"></nav>
+    <div class="lang-switch" id="langSwitch"><button data-lang="en">EN</button><button data-lang="uz">UZ</button></div>
+    <a class="hub-link" href="../" title="Activity Hub">↩ Activity Hub</a>
+  </header>
+  <main id="app"></main>
+  <div id="game" class="hidden"></div>
+  <div id="modalRoot"></div>
+  <input type="file" id="fileInput" accept="application/json,.json" class="hidden">
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
