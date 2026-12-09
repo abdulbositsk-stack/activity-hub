@@ -7,6 +7,8 @@
 // Optional secret GEMINI_MODEL to change the model.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.117.0";
 
+// Public (publishable) key, same as js/config.js; used only if the runtime does not provide one.
+const PUBLIC_KEY = "sb_publishable_5vx3eBcCC-B7smVIgIzGTg_9MYPY4zR";
 const MODELS = [Deno.env.get("GEMINI_MODEL"), "gemini-3.8-flash", "gemini-3.6-flash"].filter(Boolean) as string[];
 const CATEGORIES = ["Choose the Answer", "True or False", "Fill the Gap", "Fix the Mistake", "Use It"];
 const LEVELS: Record<string, string> = {
@@ -32,7 +34,7 @@ Deno.serve(async (req) => {
 
   // 1) Teacher check
   const auth = req.headers.get("Authorization") ?? "";
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY") ?? PUBLIC_KEY, { global: { headers: { Authorization: auth } } });
   const { data: isTeacher, error: authErr } = await sb.rpc("is_teacher");
   if (authErr || !isTeacher) return json({ error: "not_teacher" }, 401);
 
