@@ -1,0 +1,322 @@
+// Smart Battle: team board game for the projector.
+import { t, NAMES } from "./i18n.js";
+import * as S from "./store.js";
+import { shuffle } from "./bank.js";
+import { sfx, startMusic, stopMusic, toggleMusic, isMusicOn, duck, TRACKS, previewTrack, stopPreview } from "./audio.js";
+import { $, $$, esc, modal, confirmBox, exampleHtml, toast } from "./ui.js";
+import { settings, updateSettings } from "./main.js";
+
+const AVATARS = ["🦁", "🐯", "🦅", "🐺", "🐉", "🦊", "🐼", "🚀", "⚡", "🔥", "⭐", "🌟"];
+const TEAM_NAMES = ["Lions", "Tigers", "Eagles", "Wolves", "Dragons", "Foxes"];
+const MYSTERY_POINTS = [200, 300, 400, 500, 600, 800, 1000];
+
+let g = null;              // current game
+let undoStack = [];
+let timer = { left: 30, total: 30, running: false, id: null };
+const root = () => $("#game");
+
+/* ================= setup ================= */
+export function openSetup(quiz) {
+  if (!S.countQuestions(quiz)) return toast(t("needQuestion"));
+  let music = settings.music in TRACKS || settings.music === "off" ? settings.music : "arenaRush";
+  modal((box, close) => {
+    const teamRows = (n) => Array.from({ length: n }, (_, i) => `<div class="team-input"><select data-av="${i}">${AVATARS.map((a, j) => `<option ${j === i ? "selected" : ""}>${a}</option>`).join("")}</select><input data-tn="${i}" value="${esc(TEAM_NAMES[i])}" maxlength="24"></div>`).join("");
+    box.innerHTML = `<h2>🏆 ${esc(NAMES.board)} · ${esc(quiz.title)}</h2>
+      <div class="grid g3">
+        <div class="field"><label>${esc(t("teamCount"))}</label><select id="stCount">${[2, 3, 4, 5, 6].map((n) => `<option ${n === settings.teamCount ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+        <div class="field"><label>${esc(t("timer"))}</label><input id="stTimer" type="number" min="5" max="300" value="${quiz.timer || settings.timer}"></div>
+        <div class="field"><label>${esc(t("specials"))}</label><select id="stSpecial">${[0, 1, 2, 3].map((n) => `<option value="${n}" ${n === settings.specials ? "selected" : ""}>${n || esc(t("specialsOff"))}</option>`).join("")}</select></div>
+        <div class="field"><label>${esc(t("scoring"))}</label><select id="stMinus"><option value="1">${esc(t("minusOn"))}</option><option value="0" ${settings.minus ? "" : "selected"}>${esc(t("minusOff"))}</option></select></div>
+        <div class="field"><label>${esc(t("steal"))}</label><select id="stSteal"><option value="1">${esc(t("on"))}</option><option value="0" ${settings.steal ? "" : "selected"}>${esc(t("stealOff"))}</option></select></div>
+        <div class="field"><label>${esc(t("introLabel"))}</label><select id="stIntro"><option value="1">${esc(t("on"))}</option><option value="0" ${settings.intro ? "" : "selected"}>${esc(t("off"))}</option></select></div>
+      </div>
+      <h3 style="margin:20px 0 10px">${esc(t("teams"))}</h3><div class="team-inputs" id="stTeams">${teamRows(settings.teamCount)}</div>
+      <h3 style="margin:20px 0 10px">🎵 ${esc(t("music"))}</h3>
+      <div class="tracks" id="stTracks">${[...Object.entries(TRACKS), ["off", { name: t("noMusic"), desc: "" }]].map(([k, v]) => `<div class="track ${k === music ? "sel" : ""}" data-k="${k}"><b>${esc(v.name)}</b><span class="tiny muted">${esc(v.desc)}</span>${k !== "off" ? `<button class="btn sm ghost" data-prev="${k}" style="align-self:flex-start">▶ ${esc(t("previewMusic"))}</button>` : ""}</div>`).join("")}</div>
+      <div class="row" style="margin-top:22px;justify-content:flex-end"><button class="btn ghost" data-cancel>${esc(t("cancel"))}</button><button class="btn gold lg" data-start>▶ ${esc(t("startGame"))}</button></div>`;
+    $("#stCount", box).onchange = (e) => { $("#stTeams", box).innerHTML = teamRows(+e.target.value); };
+    $("#stTracks", box).onclick = (e) => {
+      const p = e.target.closest("[data-prev]");
+      if (p) { e.stopPropagation(); if (p.dataset.playing) { stopPreview(); delete p.dataset.playing; p.textContent = "▶ " + t("previewMusic"); return; } $$("[data-prev]", box).forEach((b) => { delete b.dataset.playing; b.textContent = "▶ " + t("previewMusic"); }); previewTrack(p.dataset.prev); p.dataset.playing = 1; p.textContent = "■ " + t("stop"); return; }
+      const tr = e.target.closest(".track"); if (!tr) return;
+      music = tr.dataset.k; $$(".track", box).forEach((x) => x.classList.toggle("sel", x === tr));
+    };
+    box.querySelector("[data-cancel]").onclick = () => { stopPreview(); close(); };
+    box.querySelector("[data-start]").onclick = () => {
+      stopPreview();
+      const n = +$("#stCount", box).value;
+      const opts = { timer: Math.max(5, Math.min(300, +$("#stTimer", box).value || 30)), specials: +$("#stSpecial", box).value, minus: $("#stMinus", box).value === "1", steal: $("#stSteal", box).value === "1", intro: $("#stIntro", box).value === "1", music };
+      updateSettings({ teamCount: n, specials: opts.specials, minus: opts.minus, steal: opts.steal, intro: opts.intro, music });
+      const teams = Array.from({ length: n }, (_, i) => ({ name: $(`[data-tn="${i}"]`, box).value.trim() || `${t("team")} ${i + 1}`, avatar: $(`[data-av="${i}"]`, box).value, score: 0, correct: 0, wrong: 0 }));
+      close();
+      startGame(S.clone(quiz), teams, opts);
+    };
+  }, { wide: true });
+}
+
+function startGame(quiz, teams, opts) {
+  const cells = [];
+  quiz.categories.forEach((c, ci) => c.questions.forEach((_, qi) => cells.push(`${ci}_${qi}`)));
+  const specials = {};
+  shuffle(cells).slice(0, opts.specials).forEach((k, i) => (specials[k] = i % 2 ? "mystery" : "double"));
+  g = { id: S.uid("game"), quiz, teams, ...opts, used: {}, specials, turn: 0, active: null, log: [], startedAt: new Date().toISOString() };
+  undoStack = [];
+  enterGame();
+  if (opts.intro) intro(() => { renderBoard(); startMusic(g.music); });
+  else { renderBoard(); startMusic(g.music); }
+}
+
+export function resumeGame(saved) {
+  g = saved; g.active = null; undoStack = [];
+  enterGame(); renderBoard(); startMusic(g.music);
+}
+
+function enterGame() {
+  document.body.classList.add("in-game");
+  $("#app").classList.add("hidden"); root().classList.remove("hidden");
+}
+function leaveGame() {
+  stopTimer(); stopMusic(); duck(false);
+  document.body.classList.remove("in-game");
+  root().classList.add("hidden"); root().innerHTML = ""; $("#app").classList.remove("hidden");
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  g = null;
+}
+const persist = () => { if (g) S.saveSession({ ...g, active: null }); };
+function snapshot() { undoStack.push(JSON.stringify({ teams: g.teams, used: g.used, turn: g.turn, log: g.log })); if (undoStack.length > 40) undoStack.shift(); }
+function undo() {
+  const s = undoStack.pop(); if (!s) return;
+  Object.assign(g, JSON.parse(s)); persist();
+  fx("↶", t("undo"), "gold");
+  if (g.active) renderStage(); else renderBoard();
+}
+
+/* ================= intro ================= */
+function intro(done) {
+  const ov = document.createElement("div"); ov.className = "overlay intro"; document.body.appendChild(ov);
+  const seq = ["3", "2", "1"]; let i = 0;
+  const step = () => {
+    if (i < seq.length) { ov.innerHTML = `<div class="n">${seq[i]}</div>`; sfx("count"); i++; setTimeout(step, 800); }
+    else { ov.innerHTML = `<div class="center"><div class="go" style="color:var(--gold)">${esc(NAMES.board)}</div><div style="font-size:26px;font-weight:800;margin-top:14px">${g.teams.map((x) => esc(x.avatar + " " + x.name)).join("  ·  ")}</div></div>`; sfx("go"); setTimeout(() => { ov.remove(); done(); }, 1500); }
+  };
+  ov.onclick = () => { i = 99; ov.remove(); done(); };
+  step();
+}
+
+/* ================= board ================= */
+function topBar() {
+  return `<div class="game-top"><span class="brand-mark">${settings.logo ? `<img src="${esc(settings.logo)}" alt="">` : "SE"}</span><span class="title">${esc(g.quiz.title)}</span><span class="spacer"></span>
+    <button class="btn sm ghost" data-g="music" title="${esc(t("music"))}">${isMusicOn() ? "🔊" : "🔇"}</button>
+    <button class="btn sm ghost" data-g="undo" ${undoStack.length ? "" : "disabled"}>↶ ${esc(t("undo"))}</button>
+    <button class="btn sm ghost" data-g="fs">⛶ ${esc(t("fullscreen"))}</button>
+    <button class="btn sm bad" data-g="end">${esc(t("endGame"))}</button></div>`;
+}
+function leaderIdx() { const max = Math.max(...g.teams.map((x) => x.score)); return max > 0 ? g.teams.map((x, i) => (x.score === max ? i : -1)).filter((i) => i >= 0) : []; }
+function teamCard(tm, i, onStage) {
+  const lead = leaderIdx().includes(i), pts = onStage ? currentPoints() : 100;
+  const showPts = onStage && g.specials[g.active.key] === "mystery" && !g.active.revealed ? "?" : pts;
+  return `<div class="team ${lead ? "lead" : ""} ${!onStage && g.turn === i ? "turn" : ""}" data-ti="${i}"><div class="av">${esc(tm.avatar)}</div><div class="nm">${esc(tm.name)}</div><div class="sc">${tm.score}</div>
+    <div class="adj">${onStage
+      ? `<button class="btn sm ok" data-ok="${i}">✓ +${showPts}</button>${g.minus ? `<button class="btn sm bad" data-bad="${i}">✗${showPts === "?" ? "" : " −" + pts}</button>` : `<button class="btn sm bad" data-bad="${i}">✗</button>`}`
+      : `<button class="btn sm ghost" data-adj="${i}" data-d="100">+100</button><button class="btn sm ghost" data-adj="${i}" data-d="-100">−100</button>`}</div></div>`;
+}
+
+function renderBoard() {
+  if (!g) return;
+  g.active = null; duck(false); stopTimer();
+  const cats = g.quiz.categories, rows = Math.max(...cats.map((c) => c.questions.length));
+  let cells = cats.map((c) => `<div class="cell head">${esc(c.name)}</div>`).join("");
+  for (let r = 0; r < rows; r++) cats.forEach((c, ci) => {
+    const q = c.questions[r];
+    cells += q ? `<button class="cell q ${g.used[`${ci}_${r}`] ? "used" : ""}" data-ci="${ci}" data-qi="${r}">${q.points}</button>` : `<div class="cell blank"></div>`;
+  });
+  const left = cats.reduce((n, c, ci) => n + c.questions.filter((_, qi) => !g.used[`${ci}_${qi}`]).length, 0);
+  root().innerHTML = `<div class="game">${topBar()}
+    <div class="board" style="grid-template-columns:repeat(${cats.length},minmax(0,1fr));grid-template-rows:auto repeat(${rows},1fr)">${cells}</div>
+    <div class="row" style="justify-content:center"><span class="tag">${esc(g.teams[g.turn].avatar + " " + g.teams[g.turn].name)} · ${esc(t("turnOf"))}</span><span class="tag">${left} ${esc(t("questions"))}</span></div>
+    <div class="scores">${g.teams.map((x, i) => teamCard(x, i, false)).join("")}</div></div>`;
+  if (left === 0) setTimeout(() => finish(), 600);
+}
+
+/* ================= question stage ================= */
+function currentPoints() {
+  const a = g.active; if (!a) return 0;
+  const sp = g.specials[a.key];
+  if (sp === "mystery") return a.mysteryPoints;
+  return a.q.points * (sp === "double" ? 2 : 1);
+}
+
+function openQuestion(ci, qi) {
+  const key = `${ci}_${qi}`; if (g.used[key]) return;
+  snapshot();
+  g.used[key] = true; persist();
+  const q = g.quiz.categories[ci].questions[qi];
+  g.active = { ci, qi, key, q, revealed: false, wrongTeams: [], resolved: false, mysteryPoints: MYSTERY_POINTS[Math.floor(Math.random() * MYSTERY_POINTS.length)] };
+  g.log.push({ cat: g.quiz.categories[ci].name, q: q.prompt + (q.text ? " " + q.text : ""), correct: [], wrong: [] });
+  const sp = g.specials[key];
+  duck(true);
+  if (sp) { sfx("special"); fx(sp === "double" ? "×2" : "?", sp === "double" ? t("doublePoints") : t("mystery"), "gold", 1300); }
+  else sfx("open");
+  renderStage();
+  resetTimer(q.timer || g.timer);
+}
+
+function renderStage() {
+  const a = g.active, q = a.q, sp = g.specials[a.key];
+  const opts = q.type === "open" ? "" : `<div class="opts">${q.options.map((o, i) => `<div class="opt ${a.revealed ? (o === q.answer ? "right" : "dim") : ""}"><span class="k">${"ABCDEF"[i]}</span><span>${esc(o)}</span></div>`).join("")}</div>`;
+  const ans = !a.revealed ? "" : q.type === "open"
+    ? `<div class="answer"><div class="ans">✓ ${esc(q.answer)}</div>${q.explanation ? `<div class="why">💡 ${esc(q.explanation)}</div>` : ""}</div>`
+    : q.explanation ? `<div class="answer"><div class="why">💡 ${esc(q.explanation)}</div></div>` : "";
+  root().innerHTML = `<div class="game">${topBar()}
+    <div class="stage">
+      <div class="stage-top"><span class="tag">${esc(g.quiz.categories[a.ci].name)}</span>
+        ${sp ? `<span class="special-badge">${sp === "double" ? "×2 " + esc(t("doublePoints")) : "? " + esc(t("mystery"))}</span>` : ""}
+        <span class="tag gold">${sp === "mystery" && !a.revealed ? "? " : currentPoints() + " "}${esc(t("pts"))}</span></div>
+      <div class="ring" id="ring"><svg width="108" height="108"><circle cx="54" cy="54" r="48" stroke="#26315e" stroke-width="9" fill="none"/><circle id="ringArc" cx="54" cy="54" r="48" stroke="var(--gold)" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="301.6" stroke-dashoffset="0"/></svg><div class="num" id="ringNum"></div></div>
+      ${q.prompt ? `<h2 class="prompt">${esc(q.prompt)}</h2>` : ""}
+      ${q.text ? `<div class="example">${exampleHtml(q.text)}</div>` : ""}
+      ${opts}${ans}
+      ${a.wrongTeams.length && !a.resolved && g.steal && a.wrongTeams.length < g.teams.length ? `<div class="banner">🔁 ${esc(t("stealNow"))}</div>` : ""}
+      <div class="ctrl">
+        <button class="btn primary" data-g="timer">${timer.running ? "⏸ " + esc(t("pause")) : "▶ " + esc(t("startTimer"))}</button>
+        <button class="btn ghost" data-g="plus">+10s</button><button class="btn ghost" data-g="reset">↻ ${esc(t("resetT"))}</button>
+        <button class="btn ok" data-g="reveal" ${a.revealed ? "disabled" : ""}>👁 ${esc(t("showAnswer"))}</button>
+        <button class="btn ghost" data-g="board">${esc(t("backToBoard"))} →</button></div>
+      <div class="award">${g.teams.map((x, i) => teamCard(x, i, true)).join("")}</div>
+      <div class="keys">${esc(t("keyHelp"))}</div>
+    </div></div>`;
+  drawTimer();
+  $$(".award [data-bad]").forEach((b) => { if (a.wrongTeams.includes(+b.dataset.bad) || a.resolved) b.disabled = true; });
+  $$(".award [data-ok]").forEach((b) => { if (a.wrongTeams.includes(+b.dataset.ok) || a.resolved) b.disabled = true; });
+}
+
+function reveal() {
+  if (!g.active || g.active.revealed) return;
+  g.active.revealed = true; sfx("reveal"); stopTimer(); renderStage();
+}
+
+function award(i, ok) {
+  const a = g.active; if (!a || a.resolved) return;
+  snapshot();
+  const prevLead = leaderIdx(), pts = currentPoints(), tm = g.teams[i], log = g.log[g.log.length - 1];
+  if (ok) {
+    tm.score += pts; tm.correct++; a.resolved = true; a.revealed = true; log.correct.push(tm.name);
+    stopTimer(); sfx("correct"); fx("+" + pts, tm.avatar + " " + tm.name, "ok"); if (settings.confetti) confetti(70);
+    g.turn = (i + 1) % g.teams.length;
+  } else {
+    if (g.minus) tm.score -= pts;
+    tm.wrong++; a.wrongTeams.push(i); log.wrong.push(tm.name);
+    sfx("wrong");
+    if (!g.steal || a.wrongTeams.length >= g.teams.length) { a.resolved = true; a.revealed = true; stopTimer(); g.turn = (g.turn + 1) % g.teams.length; }
+    else setTimeout(() => sfx("steal"), 450);
+  }
+  persist(); renderStage();
+  $(`.award .team[data-ti="${i}"]`)?.classList.add(ok ? "flash-ok" : "flash-bad");
+  const nowLead = leaderIdx();
+  if (ok && nowLead.length === 1 && !prevLead.includes(nowLead[0]) && prevLead.length) setTimeout(() => { sfx("leader"); }, 900);
+}
+
+function backToBoard() {
+  if (g.active && !g.active.resolved) g.turn = (g.turn + 1) % g.teams.length;
+  persist(); renderBoard();
+}
+
+/* ================= timer ================= */
+function resetTimer(sec) { stopTimer(); timer.left = timer.total = sec; drawTimer(); }
+function stopTimer() { timer.running = false; clearInterval(timer.id); timer.id = null; }
+function toggleTimer() {
+  if (!g?.active) return;
+  if (timer.running) { stopTimer(); renderStage(); return; }
+  if (timer.left <= 0) timer.left = timer.total;
+  timer.running = true;
+  timer.id = setInterval(() => {
+    timer.left--; drawTimer();
+    if (timer.left > 0 && timer.left <= 5) sfx("tickHi"); else if (timer.left > 5) sfx("tick");
+    if (timer.left <= 0) { stopTimer(); sfx("timeUp"); fx("⏰", t("timeUp"), "bad"); renderStage(); }
+  }, 1000);
+  renderStage();
+}
+function drawTimer() {
+  const arc = $("#ringArc"), num = $("#ringNum"), ring = $("#ring"); if (!arc) return;
+  arc.setAttribute("stroke-dashoffset", String(301.6 * (1 - timer.left / timer.total)));
+  arc.setAttribute("stroke", timer.left <= 5 ? "#ff6b81" : timer.left <= 10 ? "#fbbf24" : "var(--gold)");
+  num.textContent = timer.left; ring.classList.toggle("low", timer.running && timer.left <= 5);
+}
+
+/* ================= finish ================= */
+async function endGame() { if (await confirmBox(t("confirmEnd"), { okText: t("endGame"), danger: true })) finish(); }
+function finish() {
+  if (!g || g.finished) return;
+  g.finished = true; stopTimer(); stopMusic();
+  const ranked = g.teams.map((x, i) => ({ ...x, i })).sort((a, b) => b.score - a.score);
+  const tie = ranked.length > 1 && ranked[0].score === ranked[1].score;
+  S.addHistory({ id: g.id, date: new Date().toISOString(), title: g.quiz.title, mode: "board", teams: ranked.map(({ name, avatar, score, correct, wrong }) => ({ name, avatar, score, correct, wrong })),
+    hardest: g.log.filter((l) => l.wrong.length && !l.correct.length).map((l) => l.q).slice(0, 5) });
+  S.clearSession();
+  const ov = document.createElement("div"); ov.className = "overlay winner";
+  const pod = (r, cls) => r ? `<div class="pod ${cls}"><div class="av">${esc(r.avatar)}</div><div class="nm">${esc(r.name)}</div><div class="block">${r.score}</div></div>` : "";
+  ov.innerHTML = `<div class="win-card"><div class="trophy">🏆</div>
+    <div class="muted" style="font-weight:800;letter-spacing:3px">${esc(tie ? t("tie") : t("winner").toUpperCase())}</div>
+    <h2>${esc(tie ? ranked.filter((r) => r.score === ranked[0].score).map((r) => r.name).join(" & ") : ranked[0].avatar + " " + ranked[0].name)}</h2>
+    <div class="podium">${pod(ranked[1], "p2")}${pod(ranked[0], "p1")}${pod(ranked[2], "p3")}</div>
+    <div class="rest">${ranked.slice(3).map((r, k) => `<div><span>${k + 4}. ${esc(r.avatar + " " + r.name)}</span><b>${r.score}</b></div>`).join("")}</div>
+    <div class="row" style="justify-content:center;margin-top:22px"><button class="btn gold lg" data-w="again">↻ ${esc(t("playAgain"))}</button><button class="btn ghost lg" data-w="home">${esc(t("toHome"))}</button></div></div>`;
+  document.body.appendChild(ov);
+  sfx("winner"); if (settings.confetti) { confetti(160); setTimeout(() => confetti(120), 1400); }
+  const quiz = g.quiz;
+  ov.onclick = (e) => {
+    const w = e.target.closest("[data-w]")?.dataset.w; if (!w) return;
+    ov.remove(); $("#confetti")?.remove(); leaveGame();
+    if (w === "again") openSetup(quiz); else location.hash = "#/";
+  };
+}
+
+/* ================= effects ================= */
+function fx(big, small, cls, ms = 1000) {
+  const ov = document.createElement("div"); ov.className = "overlay";
+  ov.innerHTML = `<div class="fx ${cls}">${esc(big)}${small ? `<small>${esc(small)}</small>` : ""}</div>`;
+  document.body.appendChild(ov); setTimeout(() => ov.remove(), ms);
+}
+function confetti(n) {
+  if (settings.reduceMotion) return;
+  let c = $("#confetti");
+  if (!c) { c = document.createElement("canvas"); c.id = "confetti"; document.body.appendChild(c); }
+  const ctx = c.getContext("2d"); c.width = innerWidth; c.height = innerHeight;
+  const colors = ["#ffc83d", "#6c7bff", "#22c55e", "#f43f5e", "#38bdf8", "#8f5cff"];
+  const parts = Array.from({ length: n }, () => ({ x: c.width / 2 + (Math.random() - 0.5) * 200, y: c.height * 0.35, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 14 - 4, r: Math.random() * 6 + 4, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.4, col: colors[(Math.random() * colors.length) | 0] }));
+  c._parts = (c._parts || []).concat(parts);
+  if (c._running) return; c._running = true;
+  const step = () => {
+    ctx.clearRect(0, 0, c.width, c.height);
+    c._parts = c._parts.filter((p) => p.y < c.height + 20);
+    c._parts.forEach((p) => { p.vy += 0.35; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.a += p.va; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.col; ctx.fillRect(-p.r / 2, -p.r, p.r, p.r * 2); ctx.restore(); });
+    if (c._parts.length) requestAnimationFrame(step); else { c._running = false; c.remove(); }
+  };
+  step();
+}
+
+/* ================= events ================= */
+document.addEventListener("click", (e) => {
+  if (!g || root().classList.contains("hidden")) return;
+  const cell = e.target.closest(".cell.q"); if (cell) return openQuestion(+cell.dataset.ci, +cell.dataset.qi);
+  const ok = e.target.closest("[data-ok]"); if (ok) return award(+ok.dataset.ok, true);
+  const bad = e.target.closest("[data-bad]"); if (bad) return award(+bad.dataset.bad, false);
+  const adj = e.target.closest("[data-adj]"); if (adj) { snapshot(); g.teams[+adj.dataset.adj].score += +adj.dataset.d; persist(); return renderBoard(); }
+  const a = e.target.closest("[data-g]")?.dataset.g; if (!a) return;
+  if (a === "music") { toggleMusic(g.music); e.target.closest("button").textContent = isMusicOn() ? "🔊" : "🔇"; }
+  if (a === "undo") undo();
+  if (a === "fs") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
+  if (a === "end") endGame();
+  if (a === "timer") toggleTimer();
+  if (a === "plus") { timer.left += 10; timer.total = Math.max(timer.total, timer.left); drawTimer(); }
+  if (a === "reset") { resetTimer(g.active.q.timer || g.timer); renderStage(); }
+  if (a === "reveal") reveal();
+  if (a === "board") backToBoard();
+});
+document.addEventListener("keydown", (e) => {
+  if (!g?.active || document.querySelector(".modal-back") || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.code === "Space") { e.preventDefault(); toggleTimer(); }
+  else if (e.key === "a" || e.key === "A") reveal();
+  else if (e.key === "Escape") backToBoard();
+});
+window.addEventListener("beforeunload", () => persist());

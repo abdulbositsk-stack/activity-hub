@@ -60,3 +60,18 @@ supabase/schema.sql   baza, ruxsatlar va fayl ombori
 
 ## Eslatma
 Yuklangan HTML o'yinlar sayt bilan bir domenda ishlaydi, shuning uchun faqat ishonchli ustozlarni ro'yxatga qo'shing.
+
+## Smart English Arena (`battle-board/`)
+Grammatika bellashuvlari: **Smart Battle** (jamoalar proyektorda ballar taxtasidan savol tanlaydi) va
+**Smart Quiz** (o'quvchilar telefonda `<sayt>/battle-board/join.html` sahifasida PIN bilan qo'shiladi; Supabase Realtime orqali ishlaydi, qo'shimcha sozlash kerak emas). Manzil: `<sayt>/battle-board/`.
+54 ta tayyor grammatika mavzusi, test muharriri, ingliz/o'zbek interfeysi, sinf hisobotlari.
+Testlar hozircha brauzerda saqlanadi; Eksport/Import bilan boshqa kompyuterga ko'chirish mumkin.
+
+### AI generator (Gemini) ni ulash
+Gemini kaliti faqat serverda (Supabase Edge Function) saqlanadi, saytda ko'rinmaydi. Faqat "Ustozlar" ro'yxatidagilar foydalana oladi.
+1. Kalit oling: [Google AI Studio](https://aistudio.google.com/app/apikey) → **Create API key**.
+2. Supabase → **Edge Functions** → **Deploy a new function** → **Via Editor** → nomi: `generate-quiz` →
+   `supabase/functions/generate-quiz/index.ts` faylidagi kodni to'liq joylang → **Deploy**.
+3. Supabase → **Edge Functions** → **Secrets** → **Add new secret**: Name `GEMINI_API_KEY`, Value — kalitingiz → **Save**.
+   (Ixtiyoriy: `GEMINI_MODEL` — boshqa modelni tanlash uchun.)
+4. Saytda Activity Hub'ga kiring → 🏆 Smart Arena → **AI Generator**.
