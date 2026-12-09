@@ -53,12 +53,14 @@ export function viewAi(app, { editQuestion, openSetup, go }) {
   async function run(extra) {
     if (state.busy) return null;
     state.busy = true; setBusy(true);
+    let err = null, res = null;
     try {
       const { generateQuestions } = await import("./cloud.js");
-      return await generateQuestions({ level: f.level, age: f.age, topic: f.topic.trim(), types: f.types, explainLang: f.explainLang, notes: f.notes, ...extra });
-    } catch (e) {
-      showError(e.message); return null;
-    } finally { state.busy = false; setBusy(false); }
+      res = await generateQuestions({ level: f.level, age: f.age, topic: f.topic.trim(), types: f.types, explainLang: f.explainLang, notes: f.notes, ...extra });
+    } catch (e) { err = e; }
+    state.busy = false; setBusy(false);
+    if (err) showError(err.message);
+    return res;
   }
   function setBusy(on) {
     $$("#aiGo, [data-r]", app).forEach((b) => (b.disabled = on));
