@@ -3,6 +3,15 @@
 export const NAMES = { platform: "Smart English Arena", board: "Smart Battle", live: "Smart Quiz" };
 
 const EN = {
+  aiNav: "AI Generator", aiTitle: "AI Quiz Generator", aiSub: "Choose the level and topic. Gemini writes the questions with explanations; you check, edit and save them.",
+  aiTopicPh: "e.g. Present Perfect vs Past Simple", aiCount: "Number of questions", aiExplainLang: "Explanation language", aiTypes: "Question types",
+  aiLiveHint: "Multiple choice and True/False questions also work in Smart Quiz (phones).", aiNotes: "Notes for the AI (optional)",
+  aiNotesPh: "e.g. Use words from Unit 5: travel, airport, luggage. Avoid irregular verbs.", aiGenerate: "Generate questions",
+  aiWorking: "Gemini is writing your questions…", aiNeedTopic: "Type a grammar topic first.", aiNeedType: "Choose at least one question type.",
+  aiReview: "Check every question. Use 🔄 to get a new version of one question.", aiMore: "more", aiRegen: "New version", aiSaveEdit: "Save and edit",
+  aiErrLogin: "Please log in to Activity Hub first.", aiLogin: "Log in", aiErrTeacher: "Only teachers on the Activity Hub list can use the AI generator.",
+  aiErrKey: "The Gemini key is not connected yet.", aiErrRate: "Gemini is busy (usage limit). Wait a minute and try again.",
+  aiErrBackend: "The AI generator works on the Activity Hub website, not in this preview.", aiErrGeneric: "The AI could not create questions. Please try again.",
   home: "Home", library: "My Quizzes", bank: "Grammar Library", create: "Create", settings: "Settings",
   tagline: "Learn. Play. Compete.",
   heroSub: "Turn any grammar lesson into a classroom game. Pick a quiz, choose how to play, and let the competition begin.",
@@ -70,6 +79,15 @@ const EN = {
 };
 
 const UZ = {
+  aiNav: "AI generator", aiTitle: "AI test generatori", aiSub: "Daraja va mavzuni tanlang. Gemini savollarni izohlari bilan yozadi; siz tekshirib, tahrirlab saqlaysiz.",
+  aiTopicPh: "masalan: Present Perfect vs Past Simple", aiCount: "Savollar soni", aiExplainLang: "Izoh tili", aiTypes: "Savol turlari",
+  aiLiveHint: "Variantli va To‘g‘ri/Noto‘g‘ri savollar Smart Quiz’da (telefonda) ham ishlaydi.", aiNotes: "AI uchun izoh (ixtiyoriy)",
+  aiNotesPh: "masalan: 5-unit so‘zlaridan foydalan: travel, airport, luggage.", aiGenerate: "Savollarni yaratish",
+  aiWorking: "Gemini savollarni yozmoqda…", aiNeedTopic: "Avval grammatika mavzusini yozing.", aiNeedType: "Kamida bitta savol turini tanlang.",
+  aiReview: "Har bir savolni tekshiring. 🔄 bilan bitta savolning yangi variantini oling.", aiMore: "ta yana", aiRegen: "Yangi variant", aiSaveEdit: "Saqlash va tahrirlash",
+  aiErrLogin: "Avval Activity Hub’ga kiring.", aiLogin: "Kirish", aiErrTeacher: "AI generatordan faqat Activity Hub ro‘yxatidagi ustozlar foydalana oladi.",
+  aiErrKey: "Gemini kaliti hali ulanmagan.", aiErrRate: "Gemini band (limit). Bir daqiqadan keyin qayta urinib ko‘ring.",
+  aiErrBackend: "AI generator Activity Hub saytida ishlaydi, bu ko‘rinishda emas.", aiErrGeneric: "AI savol yarata olmadi. Qayta urinib ko‘ring.",
   home: "Bosh sahifa", library: "Mening testlarim", bank: "Grammatika kutubxonasi", create: "Yaratish", settings: "Sozlamalar",
   tagline: "O‘rgan. O‘yna. Bellash.",
   heroSub: "Istalgan grammatika darsini sinf o‘yiniga aylantiring. Test tanlang, o‘yin turini belgilang va bellashuvni boshlang.",

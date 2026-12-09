@@ -4,6 +4,7 @@ import { BANK, LEVELS, AGES, buildBankQuiz } from "./bank.js";
 import { configure as configureAudio, TRACKS, sfx } from "./audio.js";
 import { $, $$, esc, toast, modal, confirmBox, exampleHtml } from "./ui.js";
 import { openSetup, resumeGame } from "./game.js";
+import { viewAi } from "./ai.js";
 
 export let settings = S.loadSettings();
 export function updateSettings(patch) { Object.assign(settings, patch); S.saveSettings(settings); applySettings(); }
@@ -22,7 +23,7 @@ function applySettings() {
 /* ---------------- router ---------------- */
 const app = $("#app");
 let editorDirty = false;
-const routes = { "": viewHome, library: viewLibrary, bank: viewBank, create: viewCreate, edit: viewEditor, settings: viewSettings, reports: viewReports };
+const routes = { "": viewHome, library: viewLibrary, bank: viewBank, create: viewCreate, ai: () => viewAi(app, { editQuestion, openSetup, go }), edit: viewEditor, settings: viewSettings, reports: viewReports };
 
 async function route() {
   const [name, arg] = location.hash.replace(/^#\/?/, "").split("/");
@@ -41,7 +42,7 @@ window.addEventListener("hashchange", async (e) => {
 });
 
 function renderNav(active) {
-  const items = [["", "home"], ["library", "library"], ["bank", "bank"], ["create", "create"], ["reports", "reports"], ["settings", "settings"]];
+  const items = [["", "home"], ["library", "library"], ["bank", "bank"], ["ai", "aiNav"], ["create", "create"], ["reports", "reports"], ["settings", "settings"]];
   $("#nav").innerHTML = items.map(([p, k]) => `<a href="#/${p}" class="${(active || "") === p ? "active" : ""}">${esc(t(k))}</a>`).join("");
 }
 
@@ -163,7 +164,7 @@ function bankPreview(entry) {
 function viewCreate() {
   app.innerHTML = `<div class="shell"><div class="page-head"><div><h1>${esc(t("createQuiz"))}</h1><p>${esc(t("createSub"))}</p></div></div>
     <div class="choices">
-      <button class="choice" data-c="ai"><div class="ico">✨</div><h3>${esc(t("createAi"))} <span class="tag">${esc(t("comingSoon"))}</span></h3><p>${esc(t("createAiDesc"))}</p></button>
+      <button class="choice" data-c="ai"><div class="ico">✨</div><h3>${esc(t("createAi"))} <span class="tag gold">Gemini</span></h3><p>${esc(t("createAiDesc"))}</p></button>
       <button class="choice" data-c="bank"><div class="ico">📘</div><h3>${esc(t("createBank"))}</h3><p>${esc(t("createBankDesc"))}</p></button>
       <button class="choice" data-c="blank"><div class="ico">✍️</div><h3>${esc(t("createBlank"))}</h3><p>${esc(t("createBlankDesc"))}</p></button>
       <button class="choice" data-c="import"><div class="ico">📂</div><h3>${esc(t("createImport"))}</h3><p>${esc(t("createImportDesc"))}</p></button>
@@ -173,7 +174,7 @@ function viewCreate() {
     if (c === "blank") { const q = S.blankQuiz(t("untitled")); S.saveQuiz(q); go("edit/" + q.id); }
     if (c === "bank") go("bank");
     if (c === "import") importFile();
-    if (c === "ai") toast(t("comingSoon"));
+    if (c === "ai") go("ai");
   };
 }
 
