@@ -2,6 +2,8 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../../js/config.js";
 
 let sb = null;
+// The real backend asks teachers to log in (test doubles leave this out).
+export const requiresLogin = true;
 export async function client() {
   if (!SUPABASE_URL) return null;
   if (!sb) {
@@ -29,3 +31,21 @@ export async function generateQuestions(params) {
   }
   return data;
 }
+
+// Finds GIFs/photos for a question (media-search Edge Function). Returns [] when offline or not a teacher.
+export async function searchMedia(q, { limit = 8, kind = "any" } = {}) {
+  const c = await client(); if (!c) return [];
+  const s = await session(); if (!s) return [];
+  const { data, error } = await c.functions.invoke("media-search", { body: { q, limit, kind } });
+  if (error) return [];
+  return data?.items || [];
+}
+
+export async function signIn(email, password) {
+  const c = await client(); if (!c) throw new Error("no_backend");
+  const { data, error } = await c.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  return data.session;
+}
+export async function signOut() { const c = await client(); if (c) await c.auth.signOut(); }
+export async function isTeacher() { const c = await client(); if (!c) return false; const { data } = await c.rpc("is_teacher"); return !!data; }

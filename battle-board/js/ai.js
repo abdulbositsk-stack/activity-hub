@@ -1,15 +1,15 @@
 // AI quiz generator (Google Gemini through the generate-quiz Edge Function).
-import { t } from "./i18n.js";
+import { NAMES, t } from "./i18n.js";
 import * as S from "./store.js";
 import { BANK, shuffle } from "./bank.js";
 import { $, $$, esc, toast, exampleHtml } from "./ui.js";
 import { sfx } from "./audio.js";
 
-const CATS = ["Choose the Answer", "True or False", "Fill the Gap", "Fix the Mistake", "Use It"];
+const CATS = ["Choose the Answer", "True or False", "Fill the Gap", "Word Order", "Fix the Mistake", "Use It"];
 const EXTRA_TOPICS = ["Present Simple", "Past Continuous", "Future Perfect", "Phrasal verbs", "Prepositions of time", "Quantifiers", "Wish / If only", "Modal verbs of obligation", "Question forms", "Word order"];
 
 // Remembered between visits to the page (this tab only).
-const state = { form: { level: "A2", age: "Teens", topic: "", count: 10, types: ["mc", "tf", "open"], explainLang: "en", notes: "", timer: 30 }, questions: [], title: "", busy: false };
+const state = { form: { level: "A2", age: "Teens", topic: "", count: 10, types: ["mc", "tf", "type", "order"], explainLang: "en", notes: "", timer: 30 }, questions: [], title: "", busy: false };
 
 export function viewAi(app, { editQuestion, openSetup, go }) {
   const f = state.form;
@@ -28,7 +28,7 @@ export function viewAi(app, { editQuestion, openSetup, go }) {
         <div class="field"><label>${esc(t("aiExplainLang"))}</label><div class="seg" data-k="explainLang"><button data-v="en" class="${f.explainLang === "en" ? "on" : ""}">English</button><button data-v="uz" class="${f.explainLang === "uz" ? "on" : ""}">O‘zbekcha</button></div></div>
       </div>
       <div class="field" style="margin-top:16px"><label>${esc(t("aiTypes"))}</label><div class="row">
-        ${[["mc", t("typeMc")], ["tf", t("typeTf")], ["open", t("typeOpen")]].map(([k, l]) => `<label class="chk"><input type="checkbox" data-type="${k}" ${f.types.includes(k) ? "checked" : ""}> ${esc(l)}</label>`).join("")}</div>
+        ${[["mc", t("typeMc")], ["tf", t("typeTf")], ["type", t("typeType")], ["order", t("typeOrder")], ["open", t("typeOpen")]].map(([k, l]) => `<label class="chk"><input type="checkbox" data-type="${k}" ${f.types.includes(k) ? "checked" : ""}> ${esc(l)}</label>`).join("")}</div>
         <span class="tiny muted">${esc(t("aiLiveHint"))}</span></div>
       <div class="field" style="margin-top:16px"><label>${esc(t("aiNotes"))}</label><textarea id="aiNotes" style="min-height:64px" placeholder="${esc(t("aiNotesPh"))}">${esc(f.notes)}</textarea></div>
       <div class="row" style="margin-top:18px"><button class="btn gold lg" id="aiGo">✨ ${esc(t("aiGenerate"))}</button><span id="aiStatus" class="muted"></span></div>
@@ -72,7 +72,7 @@ export function viewAi(app, { editQuestion, openSetup, go }) {
   }
 
   function qCard(q, i) {
-    const opts = q.type === "open" ? `<div class="tiny" style="margin-top:6px">✓ <b>${esc(q.answer)}</b></div>`
+    const opts = q.type === "open" || q.type === "type" || q.type === "order" ? `<div class="tiny" style="margin-top:6px">${q.type === "type" ? "⌨" : q.type === "order" ? "⇄" : "✓"} <b>${esc(q.answer)}</b>${q.accept?.length ? ` <span class="muted">(${q.accept.map(esc).join(", ")})</span>` : ""}</div>`
       : `<div class="mini-opts">${q.options.map((o) => `<span class="${o === q.answer ? "right" : ""}">${o === q.answer ? "✓ " : ""}${esc(o)}</span>`).join("")}</div>`;
     return `<div class="gen-q" data-i="${i}"><div class="meta"><span class="tag">${esc(q.category)}</span><span class="tag">${"★".repeat(q.difficulty)}</span><span class="spacer"></span>
       <button class="btn sm ghost" data-r="regen" title="${esc(t("aiRegen"))}">🔄</button><button class="btn sm ghost" data-r="edit">${esc(t("edit"))}</button><button class="btn sm ghost icon" data-r="del" title="${esc(t("delete"))}">🗑</button></div>
@@ -88,7 +88,8 @@ export function viewAi(app, { editQuestion, openSetup, go }) {
       <div class="gen-list">${qs.map(qCard).join("")}</div>
       <div class="card row" style="margin-top:18px;position:sticky;bottom:12px">
         <input class="input" id="aiTitle" value="${esc(state.title)}" style="flex:1;min-width:220px" placeholder="${esc(t("untitled"))}">
-        <button class="btn" data-r="save">💾 ${esc(t("aiSaveEdit"))}</button><button class="btn gold" data-r="play">▶ ${esc(t("play"))}</button></div>`;
+        <button class="btn" data-r="save">💾 ${esc(t("aiSaveEdit"))}</button><button class="btn primary" data-r="live">📱 ${esc(NAMES.live)}</button><button class="btn gold" data-r="play">🏆 ${esc(NAMES.board)}</button></div>
+      <p class="tiny muted" style="text-align:center">🌐 ${esc(t("aiAutoShare"))}</p>`;
     $("#aiTitle").oninput = (e) => (state.title = e.target.value);
   }
 
@@ -106,10 +107,10 @@ export function viewAi(app, { editQuestion, openSetup, go }) {
       const res = await run({ count: 5, avoid: state.questions.map((q) => q.prompt + " " + q.text) });
       if (res) { state.questions.push(...res.questions); drawResult(); }
     }
-    if (r === "save" || r === "play") {
+    if (r === "save" || r === "play" || r === "live") {
       const quiz = buildQuiz();
       S.saveQuiz(quiz); toast(t("savedOk"));
-      if (r === "save") go("edit/" + quiz.id); else openSetup(quiz);
+      if (r === "save") go("edit/" + quiz.id); else if (r === "live") (await import("./live.js")).openLive(quiz); else openSetup(quiz);
     }
   });
   drawResult();
@@ -121,6 +122,6 @@ function buildQuiz() {
   const groups = CATS.map((name) => ({ name, questions: state.questions.filter((q) => q.category === name).sort((a, b) => a.difficulty - b.difficulty) })).filter((g) => g.questions.length);
   return {
     id: S.uid("quiz"), title: state.title.trim() || f.topic, level: f.level, age: f.age, topic: f.topic, timer: f.timer, source: "ai", createdAt: now, updatedAt: now,
-    categories: groups.map((g) => ({ name: g.name, questions: g.questions.map((q, i) => ({ id: S.uid("q"), type: q.type, prompt: q.prompt, text: q.text, options: q.type === "mc" ? shuffle(q.options) : q.options, answer: q.answer, explanation: q.explanation, points: (i + 1) * 100, timer: null })) })),
+    categories: groups.map((g) => ({ name: g.name, questions: g.questions.map((q, i) => ({ id: S.uid("q"), type: q.type, prompt: q.prompt, text: q.text, options: q.type === "mc" ? shuffle(q.options) : q.options, answer: q.answer, accept: q.accept || [], explanation: q.explanation, points: (i + 1) * 100, timer: null })) })),
   };
 }

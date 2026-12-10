@@ -4,6 +4,9 @@ import * as S from "./store.js";
 import { shuffle } from "./bank.js";
 import { sfx, startMusic, stopMusic, toggleMusic, isMusicOn, duck, TRACKS, previewTrack, stopPreview } from "./audio.js";
 import { $, $$, esc, modal, confirmBox, exampleHtml, toast } from "./ui.js";
+import { orderWords, scramble } from "./live-common.js";
+import { autoMedia, mediaHtml } from "./media.js";
+import * as BZ from "./buzzer.js";
 import { settings, updateSettings } from "./main.js";
 
 const AVATARS = ["🦁", "🐯", "🦅", "🐺", "🐉", "🦊", "🐼", "🚀", "⚡", "🔥", "⭐", "🌟"];
@@ -19,6 +22,7 @@ const root = () => $("#game");
 export function openSetup(quiz) {
   if (!S.countQuestions(quiz)) return toast(t("needQuestion"));
   let music = settings.music in TRACKS || settings.music === "off" ? settings.music : "arenaRush";
+  let rows = Math.max(3, Math.min(5, Math.max(...quiz.categories.map((c) => c.questions.length))));
   modal((box, close) => {
     const teamRows = (n) => Array.from({ length: n }, (_, i) => `<div class="team-input"><select data-av="${i}">${AVATARS.map((a, j) => `<option ${j === i ? "selected" : ""}>${a}</option>`).join("")}</select><input data-tn="${i}" value="${esc(TEAM_NAMES[i])}" maxlength="24"></div>`).join("");
     box.innerHTML = `<h2>🏆 ${esc(NAMES.board)} · ${esc(quiz.title)}</h2>
@@ -28,13 +32,29 @@ export function openSetup(quiz) {
         <div class="field"><label>${esc(t("specials"))}</label><select id="stSpecial">${[0, 1, 2, 3].map((n) => `<option value="${n}" ${n === settings.specials ? "selected" : ""}>${n || esc(t("specialsOff"))}</option>`).join("")}</select></div>
         <div class="field"><label>${esc(t("scoring"))}</label><select id="stMinus"><option value="1">${esc(t("minusOn"))}</option><option value="0" ${settings.minus ? "" : "selected"}>${esc(t("minusOff"))}</option></select></div>
         <div class="field"><label>${esc(t("steal"))}</label><select id="stSteal"><option value="1">${esc(t("on"))}</option><option value="0" ${settings.steal ? "" : "selected"}>${esc(t("stealOff"))}</option></select></div>
+        <div class="field"><label>📱 ${esc(t("bzMode"))}</label><select id="stBuzz"><option value="0">${esc(t("bzTeacher"))}</option><option value="1" ${settings.buzzers ? "selected" : ""}>${esc(t("bzPhones"))}</option></select></div>
         <div class="field"><label>${esc(t("introLabel"))}</label><select id="stIntro"><option value="1">${esc(t("on"))}</option><option value="0" ${settings.intro ? "" : "selected"}>${esc(t("off"))}</option></select></div>
       </div>
+      <h3 style="margin:20px 0 6px">▦ ${esc(t("boardSize"))}</h3>
+      <p class="tiny muted" style="margin:0 0 10px">${esc(t("boardSizeHint"))}</p>
+      <div class="cat-picks" id="stCats">${quiz.categories.map((c, i) => `<label class="chk ${c.questions.length ? "" : "off"}"><input type="checkbox" data-cat="${i}" ${i < 5 && c.questions.length ? "checked" : ""} ${c.questions.length ? "" : "disabled"}> ${esc(c.name)} <span class="tiny muted">(${c.questions.length})</span></label>`).join("")}</div>
+      <div class="row" style="margin-top:10px;align-items:center"><b class="tiny">${esc(t("rowsLabel"))}</b><div class="seg" id="stRows">${[3, 4, 5].map((n) => `<button type="button" data-v="${n}" class="${n === rows ? "on" : ""}">${n}</button>`).join("")}</div><span class="tiny muted" id="stSizeInfo"></span></div>
       <h3 style="margin:20px 0 10px">${esc(t("teams"))}</h3><div class="team-inputs" id="stTeams">${teamRows(settings.teamCount)}</div>
       <h3 style="margin:20px 0 10px">🎵 ${esc(t("music"))}</h3>
       <div class="tracks" id="stTracks">${[...Object.entries(TRACKS), ["off", { name: t("noMusic"), desc: "" }]].map(([k, v]) => `<div class="track ${k === music ? "sel" : ""}" data-k="${k}"><b>${esc(v.name)}</b><span class="tiny muted">${esc(v.desc)}</span>${k !== "off" ? `<button class="btn sm ghost" data-prev="${k}" style="align-self:flex-start">▶ ${esc(t("previewMusic"))}</button>` : ""}</div>`).join("")}</div>
       <div class="row" style="margin-top:22px;justify-content:flex-end"><button class="btn ghost" data-cancel>${esc(t("cancel"))}</button><button class="btn gold lg" data-start>▶ ${esc(t("startGame"))}</button></div>`;
     $("#stCount", box).onchange = (e) => { $("#stTeams", box).innerHTML = teamRows(+e.target.value); };
+    const picked = () => $$("[data-cat]:checked", box).map((x) => +x.dataset.cat);
+    const sizeInfo = () => {
+      const p = picked();
+      $$("[data-cat]", box).forEach((x) => { if (!x.checked && quiz.categories[+x.dataset.cat].questions.length) x.disabled = p.length >= 6; });
+      const total = p.reduce((n, i) => n + Math.min(rows, quiz.categories[i].questions.length), 0);
+      $("#stSizeInfo", box).textContent = `${p.length} × ${rows} → ${total} ${t("questions")}`;
+      box.querySelector("[data-start]").disabled = p.length < 1;
+    };
+    $("#stCats", box).onchange = sizeInfo;
+    $("#stRows", box).onclick = (e) => { const b = e.target.closest("[data-v]"); if (!b) return; rows = +b.dataset.v; $$("#stRows button", box).forEach((x) => x.classList.toggle("on", x === b)); sizeInfo(); };
+    sizeInfo();
     $("#stTracks", box).onclick = (e) => {
       const p = e.target.closest("[data-prev]");
       if (p) { e.stopPropagation(); if (p.dataset.playing) { stopPreview(); delete p.dataset.playing; p.textContent = "▶ " + t("previewMusic"); return; } $$("[data-prev]", box).forEach((b) => { delete b.dataset.playing; b.textContent = "▶ " + t("previewMusic"); }); previewTrack(p.dataset.prev); p.dataset.playing = 1; p.textContent = "■ " + t("stop"); return; }
@@ -45,13 +65,23 @@ export function openSetup(quiz) {
     box.querySelector("[data-start]").onclick = () => {
       stopPreview();
       const n = +$("#stCount", box).value;
-      const opts = { timer: Math.max(5, Math.min(300, +$("#stTimer", box).value || 30)), specials: +$("#stSpecial", box).value, minus: $("#stMinus", box).value === "1", steal: $("#stSteal", box).value === "1", intro: $("#stIntro", box).value === "1", music };
-      updateSettings({ teamCount: n, specials: opts.specials, minus: opts.minus, steal: opts.steal, intro: opts.intro, music });
+      const opts = { timer: Math.max(5, Math.min(300, +$("#stTimer", box).value || 30)), specials: +$("#stSpecial", box).value, minus: $("#stMinus", box).value === "1", steal: $("#stSteal", box).value === "1", intro: $("#stIntro", box).value === "1", music, buzzers: $("#stBuzz", box).value === "1" };
+      updateSettings({ teamCount: n, specials: opts.specials, minus: opts.minus, steal: opts.steal, intro: opts.intro, music, buzzers: opts.buzzers });
       const teams = Array.from({ length: n }, (_, i) => ({ name: $(`[data-tn="${i}"]`, box).value.trim() || `${t("team")} ${i + 1}`, avatar: $(`[data-av="${i}"]`, box).value, score: 0, correct: 0, wrong: 0 }));
       close();
-      startGame(S.clone(quiz), teams, opts);
+      startGame(fitBoard(S.clone(quiz), picked(), rows), teams, opts);
     };
   }, { wide: true });
+}
+
+// Keep the chosen categories and `rows` questions from each, spread from easy to hard.
+function fitBoard(quiz, catIdx, rows) {
+  quiz.categories = catIdx.map((i) => quiz.categories[i]).filter(Boolean).map((c) => {
+    const n = c.questions.length, take = Math.min(rows, n);
+    const idx = take === n ? c.questions.map((_, i) => i) : Array.from({ length: take }, (_, i) => Math.round((i * (n - 1)) / Math.max(1, take - 1)));
+    return { ...c, questions: [...new Set(idx)].map((i, r) => ({ ...c.questions[i], points: (r + 1) * 100 })) };
+  });
+  return quiz;
 }
 
 function startGame(quiz, teams, opts) {
@@ -61,13 +91,24 @@ function startGame(quiz, teams, opts) {
   shuffle(cells).slice(0, opts.specials).forEach((k, i) => (specials[k] = i % 2 ? "mystery" : "double"));
   g = { id: S.uid("game"), quiz, teams, ...opts, used: {}, specials, turn: 0, active: null, log: [], startedAt: new Date().toISOString() };
   undoStack = [];
+  if (settings.battleMedia !== false) autoMedia(quiz.categories.flatMap((c) => c.questions), quiz.topic || quiz.title, () => persist());
+  if (opts.buzzers) setupBuzzers();
   enterGame();
   if (opts.intro) intro(() => { renderBoard(); startMusic(g.music); });
   else { renderBoard(); startMusic(g.music); }
 }
 
+// Phones connect to the game; redraw when a team joins or buzzes.
+async function setupBuzzers() {
+  const ok = await BZ.startBuzzers(g.teams, () => { if (!g) return; if (g.active) renderStage(); else if (!document.querySelector(".overlay")) renderBoard(); });
+  if (!ok) { toast(t("liveNoBackend")); g.buzzers = false; return; }
+  BZ.onBuzz((ti) => { if (!g?.active || g.active.resolved) return; stopTimer(); g.active.buzzed = ti; fx("🔔", g.teams[ti].avatar + " " + g.teams[ti].name, "gold", 1100); renderStage(); });
+  if (!g.active) renderBoard();
+}
+
 export function resumeGame(saved) {
   g = saved; g.active = null; undoStack = [];
+  if (g.buzzers) setupBuzzers();
   enterGame(); renderBoard(); startMusic(g.music);
 }
 
@@ -76,7 +117,7 @@ function enterGame() {
   $("#app").classList.add("hidden"); root().classList.remove("hidden");
 }
 function leaveGame() {
-  stopTimer(); stopMusic(); duck(false);
+  stopTimer(); stopMusic(); duck(false); BZ.stopBuzzers();
   document.body.classList.remove("in-game");
   root().classList.add("hidden"); root().innerHTML = ""; $("#app").classList.remove("hidden");
   if (document.fullscreenElement) document.exitFullscreen?.();
@@ -115,7 +156,9 @@ function leaderIdx() { const max = Math.max(...g.teams.map((x) => x.score)); ret
 function teamCard(tm, i, onStage) {
   const lead = leaderIdx().includes(i), pts = onStage ? currentPoints() : 100;
   const showPts = onStage && g.specials[g.active.key] === "mystery" && !g.active.revealed ? "?" : pts;
-  return `<div class="team ${lead ? "lead" : ""} ${!onStage && g.turn === i ? "turn" : ""}" data-ti="${i}"><div class="av">${esc(tm.avatar)}</div><div class="nm">${esc(tm.name)}</div><div class="sc">${tm.score}</div>
+  const buzzed = onStage && g.active?.buzzed === i;
+  const phone = g.buzzers ? `<span class="bz-dot ${BZ.teamConnected(i) ? "on" : ""}" title="${esc(t(BZ.teamConnected(i) ? "bzConnected" : "bzNotConnected"))}">📱</span>` : "";
+  return `<div class="team ${lead ? "lead" : ""} ${!onStage && g.turn === i ? "turn" : ""} ${buzzed ? "buzzed" : ""}" data-ti="${i}">${phone}<div class="av">${esc(tm.avatar)}</div><div class="nm">${esc(tm.name)}</div><div class="sc">${tm.score}</div>
     <div class="adj">${onStage
       ? `<button class="btn sm ok" data-ok="${i}">✓ +${showPts}</button>${g.minus ? `<button class="btn sm bad" data-bad="${i}">✗${showPts === "?" ? "" : " −" + pts}</button>` : `<button class="btn sm bad" data-bad="${i}">✗</button>`}`
       : `<button class="btn sm ghost" data-adj="${i}" data-d="100">+100</button><button class="btn sm ghost" data-adj="${i}" data-d="-100">−100</button>`}</div></div>`;
@@ -133,6 +176,7 @@ function renderBoard() {
   const left = cats.reduce((n, c, ci) => n + c.questions.filter((_, qi) => !g.used[`${ci}_${qi}`]).length, 0);
   root().innerHTML = `<div class="game">${topBar()}
     <div class="board" style="grid-template-columns:repeat(${cats.length},minmax(0,1fr));grid-template-rows:auto repeat(${rows},1fr)">${cells}</div>
+    ${g.buzzers ? BZ.joinBoxHtml(esc, t) : ""}
     <div class="row" style="justify-content:center"><span class="tag">${esc(g.teams[g.turn].avatar + " " + g.teams[g.turn].name)} · ${esc(t("turnOf"))}</span><span class="tag">${left} ${esc(t("questions"))}</span></div>
     <div class="scores">${g.teams.map((x, i) => teamCard(x, i, false)).join("")}</div></div>`;
   if (left === 0) setTimeout(() => finish(), 600);
@@ -159,12 +203,15 @@ function openQuestion(ci, qi) {
   else sfx("open");
   renderStage();
   resetTimer(q.timer || g.timer);
+  if (g.buzzers) BZ.armBuzzers(key, []);
 }
 
 function renderStage() {
   const a = g.active, q = a.q, sp = g.specials[a.key];
-  const opts = q.type === "open" ? "" : `<div class="opts">${q.options.map((o, i) => `<div class="opt ${a.revealed ? (o === q.answer ? "right" : "dim") : ""}"><span class="k">${"ABCDEF"[i]}</span><span>${esc(o)}</span></div>`).join("")}</div>`;
-  const ans = !a.revealed ? "" : q.type === "open"
+  const choice = q.type === "mc" || q.type === "tf";
+  const chips = q.type === "order" ? `<div class="chips">${scramble(orderWords(q.answer), q.answer.length * 31 + 7).map((w) => `<span class="chip">${esc(w)}</span>`).join("")}</div>` : "";
+  const opts = !choice ? chips : `<div class="opts">${q.options.map((o, i) => `<div class="opt ${a.revealed ? (o === q.answer ? "right" : "dim") : ""}"><span class="k">${"ABCDEF"[i]}</span><span>${esc(o)}</span></div>`).join("")}</div>`;
+  const ans = !a.revealed ? "" : !choice
     ? `<div class="answer"><div class="ans">✓ ${esc(q.answer)}</div>${q.explanation ? `<div class="why">💡 ${esc(q.explanation)}</div>` : ""}</div>`
     : q.explanation ? `<div class="answer"><div class="why">💡 ${esc(q.explanation)}</div></div>` : "";
   root().innerHTML = `<div class="game">${topBar()}
@@ -174,8 +221,11 @@ function renderStage() {
         <span class="tag gold">${sp === "mystery" && !a.revealed ? "? " : currentPoints() + " "}${esc(t("pts"))}</span></div>
       <div class="ring" id="ring"><svg width="108" height="108"><circle cx="54" cy="54" r="48" stroke="#26315e" stroke-width="9" fill="none"/><circle id="ringArc" cx="54" cy="54" r="48" stroke="var(--gold)" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="301.6" stroke-dashoffset="0"/></svg><div class="num" id="ringNum"></div></div>
       ${q.prompt ? `<h2 class="prompt">${esc(q.prompt)}</h2>` : ""}
+      ${settings.battleMedia !== false ? mediaHtml(q.media) : ""}
       ${q.text ? `<div class="example">${exampleHtml(q.text)}</div>` : ""}
       ${opts}${ans}
+      ${a.buzzed != null && !a.resolved ? `<div class="banner buzz-banner">🔔 ${esc(g.teams[a.buzzed].avatar + " " + g.teams[a.buzzed].name)} · ${esc(t("bzFirst"))}</div>`
+        : g.buzzers && !a.resolved && BZ.buzzerInfo()?.state.open ? `<div class="banner soft">📱 ${esc(t("bzWaiting"))}</div>` : ""}
       ${a.wrongTeams.length && !a.resolved && g.steal && a.wrongTeams.length < g.teams.length ? `<div class="banner">🔁 ${esc(t("stealNow"))}</div>` : ""}
       <div class="ctrl">
         <button class="btn primary" data-g="timer">${timer.running ? "⏸ " + esc(t("pause")) : "▶ " + esc(t("startTimer"))}</button>
@@ -210,6 +260,7 @@ function award(i, ok) {
     if (!g.steal || a.wrongTeams.length >= g.teams.length) { a.resolved = true; a.revealed = true; stopTimer(); g.turn = (g.turn + 1) % g.teams.length; }
     else setTimeout(() => sfx("steal"), 450);
   }
+  if (g.buzzers) { a.buzzed = null; if (a.resolved) BZ.lockBuzzers(); else BZ.armBuzzers(a.key, a.wrongTeams); }
   persist(); renderStage();
   $(`.award .team[data-ti="${i}"]`)?.classList.add(ok ? "flash-ok" : "flash-bad");
   const nowLead = leaderIdx();
@@ -218,6 +269,7 @@ function award(i, ok) {
 
 function backToBoard() {
   if (g.active && !g.active.resolved) g.turn = (g.turn + 1) % g.teams.length;
+  if (g.buzzers) BZ.clearBuzzers();
   persist(); renderBoard();
 }
 
@@ -247,7 +299,7 @@ function drawTimer() {
 async function endGame() { if (await confirmBox(t("confirmEnd"), { okText: t("endGame"), danger: true })) finish(); }
 function finish() {
   if (!g || g.finished) return;
-  g.finished = true; stopTimer(); stopMusic();
+  g.finished = true; stopTimer(); stopMusic(); BZ.stopBuzzers();
   const ranked = g.teams.map((x, i) => ({ ...x, i })).sort((a, b) => b.score - a.score);
   const tie = ranked.length > 1 && ranked[0].score === ranked[1].score;
   S.addHistory({ id: g.id, date: new Date().toISOString(), title: g.quiz.title, mode: "board", teams: ranked.map(({ name, avatar, score, correct, wrong }) => ({ name, avatar, score, correct, wrong })),
@@ -277,7 +329,7 @@ function fx(big, small, cls, ms = 1000) {
   ov.innerHTML = `<div class="fx ${cls}">${esc(big)}${small ? `<small>${esc(small)}</small>` : ""}</div>`;
   document.body.appendChild(ov); setTimeout(() => ov.remove(), ms);
 }
-function confetti(n) {
+export function confetti(n) {
   if (settings.reduceMotion) return;
   let c = $("#confetti");
   if (!c) { c = document.createElement("canvas"); c.id = "confetti"; document.body.appendChild(c); }
