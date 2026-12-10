@@ -63,7 +63,7 @@ Yuklangan HTML o'yinlar sayt bilan bir domenda ishlaydi, shuning uchun faqat ish
 
 ## Smart English Arena (`battle-board/`)
 Grammatika bellashuvlari: **Smart Battle** (jamoalar proyektorda ballar taxtasidan savol tanlaydi) va
-**Smart Quiz** (o'quvchilar telefonda `<sayt>/play` manziliga kirib PIN yozadi yoki QR kodni skanerlaydi; Supabase Realtime orqali ishlaydi). Manzil: `<sayt>/battle-board/`.
+**Smart Quiz** (o'quvchilar telefonda `<sayt>/join` manziliga kirib PIN yozadi yoki QR kodni skanerlaydi; Supabase Realtime orqali ishlaydi). Manzil: `<sayt>/battle-board/`.
 - Ustozlar bir marta Activity Hub akkaunti bilan kiradi; testlar akkauntga saqlanadi (`arena_quizzes`, `arena_history`).
 - AI bilan yaratilgan testlar avtomatik **Teachers' Library** (`arena_shared`) ga chiqadi; muallif "Unshare" bilan olib tashlay oladi.
 - CEFR A1–C1 darajalari, Smart Battle taxta o'lchami (3–6 kategoriya × 3–5 savol), telefon "buzzer" rejimi (har jamoaga bitta telefon).

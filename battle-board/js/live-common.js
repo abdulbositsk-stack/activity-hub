@@ -50,10 +50,10 @@ export const TEAMS = [
 ];
 
 // ---------- Join address ----------
-// SHORT_JOIN: a short address shown on the projector, e.g. "smartquiz.netlify.app". Empty = use the /play page of this site.
+// SHORT_JOIN: a short address shown on the projector, e.g. "smartquiz.netlify.app". Empty = use the /join page of this site.
 export const SHORT_JOIN = "";
 const fullJoin = () => new URL("join.html", location.href.split("#")[0]).href;
 // Link inside the QR code (full address, PIN included).
 export const joinLink = (pin) => fullJoin() + "?pin=" + pin;
 // Address students type by hand.
-export const joinShown = () => SHORT_JOIN || new URL("../play", location.href.split("#")[0]).href.replace(/^https?:\/\//, "");
+export const joinShown = () => SHORT_JOIN || new URL("../join", location.href.split("#")[0]).href.replace(/^https?:\/\//, "");
