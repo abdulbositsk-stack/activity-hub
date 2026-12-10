@@ -2,8 +2,13 @@
 import { GRAMMAR_BANK } from "./bank-data.js";
 import { uid } from "./store.js";
 
-export const BANK = GRAMMAR_BANK.map((b, i) => ({ ...b, id: "bank_" + i }));
-export const LEVELS = ["Beginner", "Elementary", "Pre-Intermediate", "Intermediate", "Upper-Intermediate", "Advanced"];
+// CEFR level of each topic (the grammar point itself, not the class age).
+const CEFR = {"be: am / is / are": "A1", "Subject pronouns": "A1", "a / an": "A1", "Possessive adjectives": "A1", "can / can’t": "A1", "Present Simple": "A1", "Present Continuous": "A1", "there is / there are": "A1", "Prepositions of place": "A1", "Past Simple": "A2", "Countable & uncountable nouns": "A2", "Comparatives": "A2", "Superlatives": "A2", "Future: will / going to": "A2", "Present Perfect basics": "A2", "Zero Conditional": "A2", "First Conditional": "B1", "Question tags": "B1", "be / have got": "A1", "Plural nouns": "A1", "this / that / these / those": "A1", "Present Simple vs Continuous": "A2", "Adverbs of frequency": "A1", "Object pronouns": "A1", "Past Simple vs Present Perfect": "B1", "used to": "B1", "Future arrangements": "A2", "Modal verbs": "B1", "Second Conditional": "B1", "Relative clauses": "B1", "Passive voice": "B1", "Reported speech": "B2", "Gerunds & infinitives": "B1", "Third Conditional": "B2", "Mixed Conditionals": "C1", "Cleft sentences": "C1", "Present Simple for work": "A1", "Articles: a / an / the": "A2", "Imperatives & requests": "A1", "Past Simple for experience": "A2", "Present Continuous for arrangements": "A2", "some / any / much / many": "A2", "Future forms": "B1", "Present Perfect": "B1", "Comparative business language": "B1", "Conditionals for negotiation": "B2", "Modal deductions": "B2", "Linking words": "B2", "Passive reporting": "C1", "Reported questions": "B2", "Participle clauses": "C1", "Inversion for emphasis": "C1", "Subjunctive & formal English": "C1", "Advanced relative clauses": "C1"};
+const ORDER = ["A1", "A2", "B1", "B2", "C1"];
+export const BANK = GRAMMAR_BANK.map((b, i) => ({ ...b, level: CEFR[b.topic] || "B1", id: "bank_" + i }))
+  .sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level) || a.topic.localeCompare(b.topic));
+export const LEVELS = ORDER;
+export { toCefr } from "./store.js";
 export const AGES = ["Kids", "Teens", "Adults"];
 
 export function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }

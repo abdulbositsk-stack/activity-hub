@@ -15,3 +15,45 @@ export function scoreFor(ms, durationMs, streak) {
   const speed = Math.max(0, Math.min(1, 1 - ms / durationMs));
   return Math.round(500 + 500 * speed) + Math.min(300, Math.max(0, streak - 1) * 100);
 }
+
+// Loose comparison for typed answers: case, extra spaces, curly quotes and end punctuation don't matter.
+export const normText = (s) => String(s ?? "").toLowerCase().replace(/[’‘`´]/g, "'").replace(/[“”]/g, '"').replace(/[.!?,;:]+$/g, "").replace(/\s+/g, " ").trim();
+export function typedAnswers(q) {
+  return [q.answer, ...(q.accept || [])].flatMap((a) => String(a).split(/\s*\|\s*/)).map(normText).filter(Boolean);
+}
+export const checkTyped = (q, text) => typedAnswers(q).includes(normText(text));
+// Words for "put in order" (punctuation stays attached to its word).
+export const orderWords = (answer) => String(answer).trim().split(/\s+/);
+export function scramble(words, seed) {
+  // Same order on every phone and the projector for one question.
+  const a = words.map((w, i) => [w, i]); let x = seed || 7;
+  for (let i = a.length - 1; i > 0; i--) { x = (x * 9301 + 49297) % 233280; const j = Math.floor((x / 233280) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  if (a.every(([, i], k) => i === k) && a.length > 1) a.push(a.shift());
+  return a.map(([w]) => w);
+}
+
+// Nickname filter: blocks rude words (English, Uzbek, Russian) and fake "teacher" names.
+const BAD = ["fuck","shit","bitch","dick","cunt","pussy","asshole","bastard","nigg","whore","slut","sex","porn","penis","vagina","boob",
+  "jalab","qotoq","haromi","dalbayob","dolbayob","blyat","pizd","ebat","eblan","mudak","pidor","gandon"];
+const BAD_WORDS = ["sik","om","amingni","suka","xuy","huy","chmo","eshak","ahmoq","axmoq","tentak"]; // only as whole words
+export function badName(name) {
+  const n = " " + String(name).toLowerCase().replace(/[0@]/g, "o").replace(/[1!|]/g, "i").replace(/3/g, "e").replace(/\$/g, "s").replace(/[^a-zа-яёʻ'‘ ]/gi, "") + " ";
+  return BAD.some((w) => n.includes(w)) || BAD_WORDS.some((w) => n.includes(" " + w + " ")) || /\b(teacher|ustoz|admin)\b/i.test(name);
+}
+
+// Team colours for Smart Quiz team mode.
+export const TEAMS = [
+  { name: "Red", color: "#ef4444", emoji: "🔴" },
+  { name: "Blue", color: "#3b82f6", emoji: "🔵" },
+  { name: "Green", color: "#22c55e", emoji: "🟢" },
+  { name: "Yellow", color: "#eab308", emoji: "🟡" },
+];
+
+// ---------- Join address ----------
+// SHORT_JOIN: a short address shown on the projector, e.g. "smartquiz.netlify.app". Empty = use the /play page of this site.
+export const SHORT_JOIN = "";
+const fullJoin = () => new URL("join.html", location.href.split("#")[0]).href;
+// Link inside the QR code (full address, PIN included).
+export const joinLink = (pin) => fullJoin() + "?pin=" + pin;
+// Address students type by hand.
+export const joinShown = () => SHORT_JOIN || new URL("../play", location.href.split("#")[0]).href.replace(/^https?:\/\//, "");

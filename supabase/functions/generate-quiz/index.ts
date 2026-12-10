@@ -10,7 +10,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.117.0";
 // Public (publishable) key, same as js/config.js; used only if the runtime does not provide one.
 const PUBLIC_KEY = "sb_publishable_5vx3eBcCC-B7smVIgIzGTg_9MYPY4zR";
 const MODELS = [Deno.env.get("GEMINI_MODEL"), "gemini-3.8-flash", "gemini-3.6-flash"].filter(Boolean) as string[];
-const CATEGORIES = ["Choose the Answer", "True or False", "Fill the Gap", "Fix the Mistake", "Use It"];
+const CATEGORIES = ["Choose the Answer", "True or False", "Fill the Gap", "Word Order", "Fix the Mistake", "Use It"];
+const TYPES = ["mc", "tf", "type", "order", "open"];
 const LEVELS: Record<string, string> = {
   A1: "A1 (beginner: very short sentences, everyday words)",
   A2: "A2 (elementary: simple everyday situations)",
@@ -26,7 +27,7 @@ const cors = {
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-type Q = { type: string; category: string; prompt: string; text: string; options: string[]; answer: string; explanation: string; difficulty: number };
+type Q = { type: string; category: string; prompt: string; text: string; options: string[]; answer: string; accept: string[]; explanation: string; difficulty: number };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -49,7 +50,7 @@ Deno.serve(async (req) => {
   if (!topic) return json({ error: "no_topic" }, 400);
   const age = ["Kids", "Teens", "Adults"].includes(String(body.age)) ? String(body.age) : "Teens";
   const count = Math.max(1, Math.min(30, Math.round(Number(body.count) || 10)));
-  const allowed = (Array.isArray(body.types) ? body.types : ["mc", "tf", "open"]).map(String).filter((t) => ["mc", "tf", "open"].includes(t));
+  const allowed = (Array.isArray(body.types) ? body.types : ["mc", "tf", "open"]).map(String).filter((t) => TYPES.includes(t));
   const types = allowed.length ? allowed : ["mc"];
   const explainLang = body.explainLang === "uz" ? "Uzbek (Latin script)" : "simple English";
   const notes = String(body.notes ?? "").slice(0, 500);
@@ -58,6 +59,8 @@ Deno.serve(async (req) => {
   const typeRules = [
     types.includes("mc") && `- "mc": multiple choice. "options" has exactly 4 short options, all the same grammatical kind, exactly one correct. "answer" is copied exactly from "options". Category "Choose the Answer".`,
     types.includes("tf") && `- "tf": "text" is one sentence; the student decides if it is grammatically correct. "options" is ["True","False"], "answer" is "True" or "False". Mix true and false. Category "True or False".`,
+    types.includes("type") && `- "type": the student TYPES the answer on a phone. "text" is one sentence with ___ for 1 to 3 missing words; "answer" is exactly the missing words; "accept" lists other fully correct spellings (e.g. contracted form "doesn't" for "does not"), else []. Only one correct answer must be possible. "options" is []. Category "Fill the Gap".`,
+    types.includes("order") && `- "order": the student puts shuffled words in order. "answer" is one natural correct sentence of 4 to 10 words with normal punctuation; "text" is ""; "prompt" is "Put the words in the correct order."; there must be only one natural word order. "options" is []. Category "Word Order".`,
     types.includes("open") && `- "open": teacher checks the answer aloud. Use category "Fill the Gap" (text has ___ and answer is the missing words), "Fix the Mistake" (text has exactly one error, answer is the corrected sentence) or "Use It" (speaking/production task, answer describes what a good answer contains). "options" is [].`,
   ].filter(Boolean).join("\n");
 
@@ -79,7 +82,7 @@ ${typeRules}
 - "difficulty": 1 (easiest) to 5 (hardest); include a spread from 1 to 5.
 
 Return ONLY JSON in this exact shape:
-{"title": "short quiz title", "questions": [{"type": "mc|tf|open", "category": "${CATEGORIES.join("|")}", "prompt": "...", "text": "...", "options": ["..."], "answer": "...", "explanation": "...", "difficulty": 1}]}`;
+{"title": "short quiz title", "questions": [{"type": "${types.join("|")}", "category": "${CATEGORIES.join("|")}", "prompt": "...", "text": "...", "options": ["..."], "answer": "...", "accept": [], "explanation": "...", "difficulty": 1}]}`;
 
   // 3) Call Gemini (try the configured model, then fall back)
   let lastErr = "";
@@ -113,11 +116,12 @@ function clean(list: unknown[], types: string[]): Q[] {
     if (!types.includes(type)) continue;
     const q: Q = {
       type,
-      category: CATEGORIES.includes(String(raw.category)) ? String(raw.category) : type === "mc" ? "Choose the Answer" : type === "tf" ? "True or False" : "Use It",
+      category: type === "order" ? "Word Order" : type === "type" ? "Fill the Gap" : CATEGORIES.includes(String(raw.category)) ? String(raw.category) : type === "mc" ? "Choose the Answer" : type === "tf" ? "True or False" : "Use It",
       prompt: String(raw.prompt ?? "").trim().slice(0, 200),
       text: String(raw.text ?? "").trim().slice(0, 400),
       options: Array.isArray(raw.options) ? raw.options.map((o) => String(o).trim()).filter(Boolean).slice(0, 6) : [],
       answer: String(raw.answer ?? "").trim(),
+      accept: Array.isArray(raw.accept) ? raw.accept.map((x) => String(x).trim()).filter(Boolean).slice(0, 6) : [],
       explanation: String(raw.explanation ?? "").trim().slice(0, 300),
       difficulty: Math.max(1, Math.min(5, Math.round(Number(raw.difficulty) || 3))),
     };
@@ -127,7 +131,10 @@ function clean(list: unknown[], types: string[]): Q[] {
       if (!hit || new Set(q.options.map((o) => o.toLowerCase())).size !== q.options.length || q.options.length < 2) continue;
       q.answer = hit;
     }
-    if (type === "open") q.options = [];
+    if (type === "open" || type === "type" || type === "order") q.options = [];
+    if (type !== "type") q.accept = [];
+    if (type === "type" && (!/_{2,}/.test(q.text) || q.answer.split(/\s+/).length > 4)) continue;
+    if (type === "order") { q.text = ""; q.prompt = q.prompt || "Put the words in the correct order."; const n = q.answer.split(/\s+/).length; if (n < 3 || n > 14) continue; }
     if (!q.prompt || !q.answer) continue;
     const key = (q.prompt + q.text).toLowerCase();
     if (seen.has(key)) continue;
