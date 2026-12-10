@@ -358,7 +358,7 @@ html.theme-bright .sync-badge.ok{color:#15803d}
 .team-bars{display:grid;gap:12px;width:min(1000px,100%)}
 .team-bar{display:grid;grid-template-columns:minmax(150px,220px) 1fr 90px;align-items:center;gap:14px;font:800 clamp(18px,2vw,28px) var(--display)}
 .team-bar .nm{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.team-bar .track{height:clamp(28px,4vh,44px);border-radius:12px;background:var(--surface2);overflow:hidden}
+.team-bar .track{display:block;padding:0;border:0;cursor:default;height:clamp(28px,4vh,44px);border-radius:12px;background:var(--surface2);overflow:hidden}
 .team-bar .track div{height:100%;background:var(--c);border-radius:12px;transition:width .8s cubic-bezier(.2,.9,.2,1)}
 .team-bar b{text-align:right;font-variant-numeric:tabular-nums}
 @media (max-width:1000px){.lv-lobby{grid-template-columns:1fr}}
@@ -455,3 +455,28 @@ html.theme-bright .game{background:radial-gradient(1000px 600px at 15% 0%,rgba(2
 .theme-opt.on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,200,61,.25)}
 .theme-opt .sw{height:54px;border-radius:9px;background:linear-gradient(135deg,#0a0f1f,#1d2563)}
 .theme-opt.bright .sw{background:linear-gradient(135deg,#f3f5fc,#e5e8ff)}
+
+/* ===== Fit the whole game on one projector screen (1366×768, 1280×720) ===== */
+@media (min-width:900px){
+  .game:not(.live){height:100vh;height:100dvh;min-height:0;overflow:hidden}
+  .game:not(.live) .board{min-height:0;grid-auto-rows:minmax(0,1fr)}
+  .game:not(.live) .cell{min-height:0;padding:6px}
+  .game:not(.live) .cell.q{font-size:clamp(22px,min(3.6vw,6.5vh),56px)}
+  .game:not(.live) .stage{min-height:0;overflow:auto;justify-content:safe center}
+}
+@media (min-width:900px) and (max-height:860px){
+  .game{padding:10px 16px 12px;gap:8px}
+  .game .team{padding:6px 10px;display:flex;align-items:center;justify-content:center;gap:8px 12px;flex-wrap:wrap}
+  .game .team .av{font-size:22px}
+  .game .team .sc{font-size:28px}
+  .game .team .adj{margin-top:0}
+  .game .stage{gap:10px}
+  .game .ring{zoom:.78}
+  .game .q-media img{max-height:22vh}
+  .game .opt{padding:10px 16px}
+  .win-card{padding:12px 20px}
+  .win-card .trophy{font-size:54px}
+  .win-card h2{font-size:clamp(36px,6vw,64px)}
+  .podium{margin:14px 0 10px}
+  .pod.p1 .block{height:120px}.pod.p2 .block{height:86px}.pod.p3 .block{height:64px}
+}
