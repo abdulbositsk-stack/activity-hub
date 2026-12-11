@@ -32,10 +32,14 @@ const app = $("#app");
 let editorDirty = false;
 const routes = { login: viewLogin, "": viewHome, library: viewLibrary, shared: viewShared, bank: viewBank, create: viewCreate, ai: () => viewAi(app, { editQuestion, openSetup, go }), edit: viewEditor, settings: viewSettings, reports: viewReports };
 
-let authOk = null; // null = checking, true = signed-in teacher (or no login needed), false = must log in
+let authOk = null; // null = checking, true = signed-in teacher (or no login needed), false = guest
+// Guests (not logged in) may play the ready Grammar Library quizzes; everything else needs a teacher login.
+const GUEST_ROUTES = ["", "bank", "reports", "settings", "login"];
+export const isGuest = () => authOk === false;
+let loginReason = "";
 async function route() {
   const [name, arg] = location.hash.replace(/^#\/?/, "").split("/");
-  if (authOk === false && name !== "login") { location.hash = "#/login"; return; }
+  if (isGuest() && !GUEST_ROUTES.includes(name)) { loginReason = name; location.hash = "#/login"; return; }
   const fn = routes[name] || viewHome;
   renderNav(name);
   window.scrollTo(0, 0);
@@ -51,8 +55,9 @@ window.addEventListener("hashchange", async (e) => {
 });
 
 function renderNav(active) {
-  const items = [["", "home"], ["library", "library"], ["shared", "sharedNav"], ["bank", "bank"], ["ai", "aiNav"], ["create", "create"], ["reports", "reports"], ["settings", "settings"]];
-  $("#nav").innerHTML = items.map(([p, k]) => `<a href="#/${p}" class="${(active || "") === p ? "active" : ""}">${esc(t(k))}</a>`).join("");
+  let items = [["", "home"], ["library", "library"], ["shared", "sharedNav"], ["bank", "bank"], ["ai", "aiNav"], ["create", "create"], ["reports", "reports"], ["settings", "settings"]];
+  if (isGuest()) items = items.filter(([p]) => GUEST_ROUTES.includes(p)).concat([["login", "guestLogin"]]);
+  $("#nav").innerHTML = items.map(([p, k]) => `<a href="#/${p}" class="${(active || "") === p ? "active" : ""} ${p === "login" ? "nav-login" : ""}">${p === "login" ? "🔑 " : ""}${esc(t(k))}</a>`).join("");
 }
 
 $("#langSwitch").addEventListener("click", (e) => { const l = e.target.dataset.lang; if (l) { updateSettings({ lang: l }); route(); } });
@@ -70,17 +75,18 @@ function viewHome() {
       <p class="sub">${esc(t("heroSub"))}</p>
       ${saved ? `<div class="resume" style="max-width:640px;margin:20px auto 0;justify-content:center"><b>⚡ ${esc(t("resumeTitle"))}: ${esc(saved.quiz?.title || "")}</b>
         <button class="btn sm gold" id="resumeBtn">${esc(t("resume"))}</button><button class="btn sm ghost" id="discardBtn">${esc(t("discard"))}</button></div>` : ""}
+      ${isGuest() ? `<div class="guest-note"><span>👋 ${esc(t("guestNote"))}</span><a class="btn sm primary" href="#/login">🔑 ${esc(t("guestLogin"))}</a></div>` : ""}
     </section>
     <h2 style="font-family:var(--display);margin:32px 0 0">${esc(t("chooseMode"))}</h2>
     <div class="modes">
       <div class="mode board"><div class="ico">🏆</div><h2>${esc(NAMES.board)}</h2><p>${esc(t("modeBoardDesc"))}</p>
-        <div class="row"><a class="btn gold" href="#/library">${esc(t("openLibrary"))}</a><a class="btn ghost" href="#/bank">${esc(t("openBank"))}</a></div></div>
+        <div class="row">${isGuest() ? `<a class="btn gold" href="#/bank">${esc(t("openBank"))}</a>` : `<a class="btn gold" href="#/library">${esc(t("openLibrary"))}</a><a class="btn ghost" href="#/bank">${esc(t("openBank"))}</a>`}</div></div>
       <div class="mode live"><div class="ico">📱</div><h2>${esc(NAMES.live)}</h2><p>${esc(t("modeLiveDesc"))}</p>
         <div class="row"><button class="btn primary" id="liveBtn">▶ ${esc(t("livePick"))}</button><a class="btn ghost" href="#/ai">✨ ${esc(t("aiNav"))}</a></div></div>
     </div>
   </div>`;
   $("#resumeBtn")?.addEventListener("click", () => resumeGame(saved));
-  $("#liveBtn").onclick = pickLiveQuiz;
+  $("#liveBtn").onclick = () => (isGuest() ? go("bank") : pickLiveQuiz());
   $("#discardBtn")?.addEventListener("click", () => { S.clearSession(); viewHome(); });
 }
 
@@ -224,7 +230,7 @@ function bankPreview(entry) {
     box.innerHTML = `<h2>${esc(entry.topic)}</h2><div class="meta" style="margin:-8px 0 16px"><span class="tag">${esc(t(entry.age.toLowerCase()))}</span><span class="tag">${esc(entry.level)}</span></div>
       ${quiz.categories.map((c) => `<h3 style="margin:16px 0 6px">${esc(c.name)}</h3>${c.questions.map((q) => `<div class="qrow" style="cursor:default"><span class="pts">${q.points}</span><div class="qt"><div>${esc(q.prompt)} ${q.text ? `<i class="muted">${esc(q.text)}</i>` : ""}</div><div class="a">✓ ${esc(q.answer)}</div></div><span></span></div>`).join("")}`).join("")}
       <div class="row" style="justify-content:flex-end;margin-top:20px;position:sticky;bottom:-24px;background:var(--surface);padding:12px 0">
-        <button class="btn ghost" data-a="save">${esc(t("saveToMine"))}</button><button class="btn" data-a="edit">${esc(t("edit"))}</button><button class="btn primary" data-a="live">📱 ${esc(NAMES.live)}</button><button class="btn gold" data-a="play">🏆 ${esc(NAMES.board)}</button></div>`;
+        ${isGuest() ? "" : `<button class="btn ghost" data-a="save">${esc(t("saveToMine"))}</button><button class="btn" data-a="edit">${esc(t("edit"))}</button>`}<button class="btn primary" data-a="live">📱 ${esc(NAMES.live)}</button><button class="btn gold" data-a="play">🏆 ${esc(NAMES.board)}</button></div>`;
     box.onclick = (e) => {
       const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
       close();
@@ -443,7 +449,7 @@ function viewSettings() {
     const box = $("#acctBox"); let email = "";
     try { email = (await (await import("./cloud.js")).session())?.user?.email || ""; } catch {}
     if (!box) return;
-    box.innerHTML = email ? `<div>${esc(t("loggedInAs"))} <b style="color:var(--text)">${esc(email)}</b></div><div class="tiny" style="margin:6px 0 12px">☁ ${esc(t("syncOk"))}</div><button class="btn sm ghost" id="logoutBtn">${esc(t("logout"))}</button>` : `<div>${esc(t("syncOut"))}</div>`;
+    box.innerHTML = email ? `<div>${esc(t("loggedInAs"))} <b style="color:var(--text)">${esc(email)}</b></div><div class="tiny" style="margin:6px 0 12px">☁ ${esc(t("syncOk"))}</div><button class="btn sm ghost" id="logoutBtn">${esc(t("logout"))}</button>` : `<div>${esc(t("syncOut"))}</div><a class="btn sm primary" href="#/login" style="margin-top:12px">🔑 ${esc(t("guestLogin"))}</a>`;
     $("#logoutBtn")?.addEventListener("click", async () => { if (!(await confirmBox(t("logoutConfirm"), { okText: t("logout") }))) return; await (await import("./cloud.js")).signOut(); location.hash = "#/login"; location.reload(); });
   })();
   $("#expAll").onclick = () => S.downloadJson({ quizzes: S.listQuizzes() }, "smart-english-quizzes.json");
@@ -489,18 +495,19 @@ async function checkAuth() {
   let c = null; try { c = cloud.requiresLogin && (await cloud.client()); } catch { c = null; }
   if (!c) { authOk = true; return; } // offline or preview: work on this computer only
   let s = null; try { s = await cloud.session(); } catch {}
-  authOk = !!s && (await cloud.isTeacher().catch(() => false));
+  authOk = !!s && (await cloud.isTeacher().catch(() => false)); // false = guest mode
   authState = s ? (authOk ? "ok" : "notTeacher") : "signedOut";
   authEmail = s?.user?.email || "";
 }
 let authState = "", authEmail = "";
 function viewLogin() {
   if (authOk) return go("");
+  const reason = loginReason; loginReason = "";
   app.innerHTML = `<div class="shell"><div class="login-card">
     <div class="brand-mark big">${settings.logo ? `<img src="${esc(settings.logo)}" alt="">` : "SE"}</div>
     <h1>${esc(settings.platformName || NAMES.platform)}</h1>
     ${authState === "notTeacher" ? `<p class="warn-box">⚠ ${esc(t("loginNotTeacher").replace("{email}", authEmail))}</p><button class="btn ghost" id="lgOut">${esc(t("loginOther"))}</button>`
-    : `<p class="muted">${esc(t("loginSub"))}</p>
+    : `${reason ? `<p class="warn-box">🔒 ${esc(t("loginNeeded"))}</p>` : ""}<p class="muted">${esc(t("loginSub"))}</p>
     <form id="lgForm" class="grid" style="gap:12px">
       <div class="field"><label>Email</label><input type="email" name="email" required autocomplete="email"></div>
       <div class="field"><label>${esc(t("password"))}</label><input type="password" name="password" required minlength="6" autocomplete="current-password"></div>
@@ -508,6 +515,8 @@ function viewLogin() {
       <div class="err" id="lgErr"></div>
     </form>
     <p class="tiny muted">${esc(t("loginFirst"))} <a href="../">Activity Hub</a></p>`}
+    <div class="guest-or"></div>
+    <a class="btn ghost" href="#/bank" style="width:100%;justify-content:center">▶ ${esc(t("guestPlay"))}</a>
   </div></div>`;
   $("#lgOut")?.addEventListener("click", async () => { await (await import("./cloud.js")).signOut(); authState = "signedOut"; viewLogin(); });
   const f = $("#lgForm"); if (!f) return;
@@ -516,7 +525,7 @@ function viewLogin() {
     try {
       await (await import("./cloud.js")).signIn(f.email.value.trim().toLowerCase(), f.password.value);
       await checkAuth();
-      if (authOk) { startSync(); go(""); } else viewLogin();
+      if (authOk) { startSync(); go(""); renderNav(""); } else viewLogin();
     } catch (err) { $("#lgErr").textContent = /invalid/i.test(err.message) ? t("loginWrong") : t("loginFail"); }
     btn.disabled = false;
   };

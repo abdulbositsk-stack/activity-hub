@@ -480,3 +480,8 @@ html.theme-bright .game{background:radial-gradient(1000px 600px at 15% 0%,rgba(2
   .podium{margin:14px 0 10px}
   .pod.p1 .block{height:120px}.pod.p2 .block{height:86px}.pod.p3 .block{height:64px}
 }
+
+/* ===== Guest mode ===== */
+.guest-note{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;max-width:720px;margin:20px auto 0;padding:12px 16px;border-radius:14px;background:var(--surface2);border:1px solid var(--line2);font-size:14.5px;color:var(--text)}
+.guest-or{height:1px;background:var(--line);margin:4px 0}
+.nav a.nav-login{color:var(--gold);font-weight:800}
