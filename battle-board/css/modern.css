@@ -133,3 +133,9 @@ html.theme-bright .modal-back{background:rgba(20,24,43,.45)}
 .help-item[open] summary:after{content:"－"}
 .help-item[open]{padding-bottom:16px}
 .help-item .hi{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--surface2);font-size:17px}
+
+/* help page video */
+.help-video { background: var(--card, #fff); border-radius: 16px; padding: 14px; margin: 0 0 18px; box-shadow: 0 4px 18px rgba(20,20,60,.08); }
+.help-video .hv-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.help-video h3 { margin: 0; }
+.help-video video { width: 100%; max-height: 70vh; border-radius: 10px; background: #000; display: block; aspect-ratio: 16/9; }

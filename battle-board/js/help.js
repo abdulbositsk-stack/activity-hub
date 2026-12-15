@@ -138,11 +138,19 @@ const UZ = {
   ],
 };
 
+const VID = { en: { t: "Video guide", other: "O'zbekcha" }, uz: { t: "Video qo'llanma", other: "English" } };
 export function viewHelp(app) {
-  const H = getLang() === "uz" ? UZ : EN;
+  const L = getLang() === "uz" ? "uz" : "en";
+  const H = L === "uz" ? UZ : EN;
+  let vl = L;
   app.innerHTML = `<div class="shell help">
     <div class="page-head"><div><h1>❓ ${esc(H.title)}</h1><p>${esc(H.sub)}</p></div></div>
+    <section class="help-video" id="helpVideo"><div class="hv-head"><h3>▶ ${esc(VID[L].t)}</h3><button class="btn small" id="hvLang">${esc(VID[L].other)}</button></div>
+      <video controls preload="metadata" playsinline poster="img/cover.png" src="../videos/arena-${L}.mp4"></video></section>
     <section class="help-quick"><h3>🚀 ${esc(H.quick)}</h3><ol>${H.quickSteps.map((s) => `<li>${s}</li>`).join("")}</ol></section>
     <div class="help-list">${H.topics.map(([i, title, steps], k) => `<details class="help-item" ${k === 0 ? "open" : ""}><summary><span class="hi">${i}</span>${esc(title)}</summary><ol>${steps.map((s) => `<li>${s}</li>`).join("")}</ol></details>`).join("")}</div>
   </div>`;
+  const v = app.querySelector("#helpVideo video"), b = app.querySelector("#hvLang");
+  b.onclick = () => { vl = vl === "uz" ? "en" : "uz"; v.src = `../videos/arena-${vl}.mp4`; v.play().catch(() => {}); b.textContent = VID[vl].other; };
+  if (location.hash.includes("video")) setTimeout(() => app.querySelector("#helpVideo").scrollIntoView({ behavior: "smooth" }), 50);
 }
