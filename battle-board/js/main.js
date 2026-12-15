@@ -9,6 +9,7 @@ import { openLive } from "./live.js";
 import { startSync, onSync, syncState } from "./sync.js";
 import { keywords, findMedia, mediaHtml } from "./media.js";
 import { listShared, getShared, wantsShare, unshareQuiz } from "./shared.js";
+import { viewHelp } from "./help.js";
 
 export let settings = S.loadSettings();
 export function updateSettings(patch) { Object.assign(settings, patch); S.saveSettings(settings); applySettings(); }
@@ -31,11 +32,11 @@ function applySettings() {
 /* ---------------- router ---------------- */
 const app = $("#app");
 let editorDirty = false;
-const routes = { login: viewLogin, "": viewHome, quizzes: viewQuizzes, library: () => go("quizzes/mine"), shared: () => go("quizzes/shared"), bank: () => go("quizzes/bank"), create: viewCreate, ai: () => viewAi(app, { editQuestion, openSetup, go }), edit: viewEditor, settings: viewSettings, reports: viewReports };
+const routes = { login: viewLogin, "": viewHome, quizzes: viewQuizzes, library: () => go("quizzes/mine"), shared: () => go("quizzes/shared"), bank: () => go("quizzes/bank"), create: viewCreate, ai: () => viewAi(app, { editQuestion, openSetup, go }), edit: viewEditor, settings: viewSettings, reports: viewReports, help: () => viewHelp(app) };
 
 let authOk = null; // null = checking, true = signed-in teacher (or no login needed), false = guest
 // Guests (not logged in) may play the ready Grammar Library quizzes; everything else needs a teacher login.
-const GUEST_ROUTES = ["", "quizzes", "bank", "reports", "settings", "login"];
+const GUEST_ROUTES = ["", "quizzes", "bank", "reports", "settings", "login", "help"];
 export const isGuest = () => authOk === false;
 let loginReason = "";
 async function route() {
@@ -67,6 +68,7 @@ $("#acctBtn").addEventListener("click", (e) => {
   const items = [
     { html: `<div class="menu-who"><b>${esc(isGuest() || !authEmail ? t("guestName") : authEmail)}</b><span>${esc(isGuest() ? t("syncOut") : t("syncOk"))}</span></div>` },
     { icon: "⚙️", label: t("settings"), run: () => go("settings") },
+    { icon: "❓", label: t("help"), run: () => go("help") },
     { icon: "↩", label: "Activity Hub", run: () => (location.href = "../") },
     isGuest() ? { icon: "🔑", label: t("guestLogin"), run: () => go("login") }
       : authEmail ? { icon: "⎋", label: t("logout"), danger: true, run: async () => { if (!(await confirmBox(t("logoutConfirm"), { okText: t("logout") }))) return; await (await import("./cloud.js")).signOut(); location.hash = "#/login"; location.reload(); } } : null,
@@ -114,6 +116,7 @@ function viewHome() {
       <div class="mode live"><div class="ico">📱</div><h2>${esc(NAMES.live)}</h2><p>${esc(t("modeLiveDesc"))}</p>
         <div class="row"><button class="btn primary" data-start="live">▶ ${esc(t("startBtn"))}</button><a class="btn ghost" href="#/${isGuest() ? "login" : "ai"}">✨ ${esc(t("aiNav"))}</a></div></div>
     </div>
+    <a class="help-link" href="#/help">❓ ${esc(t("helpHome"))} →</a>
   </div>`;
   $("#resumeBtn")?.addEventListener("click", () => resumeGame(saved));
   $("#discardBtn")?.addEventListener("click", () => { S.clearSession(); viewHome(); });
@@ -159,7 +162,7 @@ function viewQuizzes(tab) {
   if (!["mine", "bank", "shared"].includes(tab)) tab = isGuest() ? "bank" : "mine";
   const tabs = [["mine", "tabMine", "📁"], ["bank", "tabBank", "📘"], ["shared", "tabShared", "🌐"]];
   app.innerHTML = `<div class="shell">
-    <div class="page-head"><div><h1>${esc(t("navQuizzes"))}</h1></div>
+    <div class="page-head"><div><h1>${esc(t("navQuizzes"))}</h1><p>${esc(({ mine: t("libSubAcc"), bank: t("bankSub"), shared: t("sharedSub") })[tab])}</p></div>
       <div class="row">${isGuest() ? "" : `<button class="btn ghost" id="impBtn">📂 ${esc(t("importFile"))}</button><a class="btn primary" href="#/create">+ ${esc(t("createQuiz"))}</a>`}</div></div>
     <div class="tabs big">${tabs.map(([k, l, i]) => `<a href="#/quizzes/${k}" class="${k === tab ? "on" : ""} ${isGuest() && k !== "bank" ? "locked" : ""}">${i} ${esc(t(l))}${isGuest() && k !== "bank" ? " 🔒" : ""}</a>`).join("")}</div>
     <div class="toolbar"><input class="input" id="qSearch" placeholder="${esc(t("search"))}">

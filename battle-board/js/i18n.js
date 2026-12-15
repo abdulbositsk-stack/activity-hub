@@ -27,7 +27,7 @@ const EN = {
   createQuiz: "Create quiz", openBank: "Open Grammar Library", openLibrary: "Open My Quizzes",
   resumeTitle: "An unfinished game was saved", resume: "Resume game", discard: "Discard",
   // library
-  libSub: "Your saved quizzes, stored on this computer.", search: "Search…", noQuizzes: "No saved quizzes yet. Create one or pick a topic from the Grammar Library.",
+  libSub: "Your saved quizzes.", search: "Search…", noQuizzes: "No saved quizzes yet. Create one or pick a topic from the Grammar Library.",
   play: "Play", edit: "Edit", duplicate: "Duplicate", export: "Export", delete: "Delete", importFile: "Import file",
   questions: "questions", categories: "categories", edited: "Edited", copy: "copy",
   confirmDelete: "Delete this quiz? This cannot be undone.",
@@ -106,7 +106,7 @@ const UZ = {
   pickQuiz: "Testni tanlang", startWith: "Boshlash", quickStart: "Tez boshlash",
   createQuiz: "Test yaratish", openBank: "Grammatika kutubxonasi", openLibrary: "Mening testlarim",
   resumeTitle: "Tugallanmagan o‘yin saqlangan", resume: "Davom ettirish", discard: "O‘chirish",
-  libSub: "Saqlangan testlaringiz (shu kompyuterda).", search: "Qidirish…", noQuizzes: "Hali test yo‘q. Yangi test yarating yoki Grammatika kutubxonasidan mavzu tanlang.",
+  libSub: "Saqlangan testlaringiz.", search: "Qidirish…", noQuizzes: "Hali test yo‘q. Yangi test yarating yoki Grammatika kutubxonasidan mavzu tanlang.",
   play: "O‘ynash", edit: "Tahrirlash", duplicate: "Nusxa olish", export: "Eksport", delete: "O‘chirish", importFile: "Fayldan yuklash",
   questions: "savol", categories: "bo‘lim", edited: "Tahrirlangan", copy: "nusxa",
   confirmDelete: "Bu test o‘chirilsinmi? Qaytarib bo‘lmaydi.",
@@ -222,6 +222,11 @@ Object.assign(UZ, {
 });
 
 Object.assign(EN, {
+  help: "How it works", helpHome: "New here? Read how it works", libSubAcc: "Quizzes you saved or made. They are saved to your account.",
+  hTeams: "2 to 6 teams play on one board.", hTimer: "Seconds a team has to answer.", hSpecial: "Hidden squares: ×2 doubles the points, ? gives random points.",
+  hScoring: "Should a wrong answer take points away?", hSteal: "After a wrong answer, another team can answer and win the points.",
+  hBuzz: "Phone buzzers: each team presses a button on one phone; the fastest answers first.", hIntro: "A 3-2-1 countdown with music before the board opens.",
+  hubCard: "Smart English Arena", hubCardSub: "Grammar games for the projector and students' phones.",
   navQuizzes: "Quizzes", tabMine: "My quizzes", tabBank: "Grammar Library", tabShared: "Teachers' Library", more: "More", preview: "Preview",
   dashHello: "Ready for today's lesson?", dashSub: "Pick a game, choose a quiz and start in two clicks.", startBtn: "Start", recent: "Recent quizzes", seeAll: "See all",
   quickAi: "Make a quiz with AI", quickAiSub: "Type a grammar topic and Gemini writes the questions.", quickAiBtn: "Generate", lastResults: "Last class results",
@@ -229,6 +234,11 @@ Object.assign(EN, {
   qcount: "questions",
 });
 Object.assign(UZ, {
+  help: "Qanday ishlaydi", helpHome: "Yangimisiz? Qanday ishlashini o‘qing", libSubAcc: "Siz saqlagan yoki tuzgan testlar. Ular akkauntingizda saqlanadi.",
+  hTeams: "Bir taxtada 2 dan 6 gacha jamoa o‘ynaydi.", hTimer: "Jamoaning javob berish uchun soniyalari.", hSpecial: "Yashirin kataklar: ×2 ballni ikki baravar qiladi, ? tasodifiy ball beradi.",
+  hScoring: "Noto‘g‘ri javob ball olib qo‘yadimi?", hSteal: "Noto‘g‘ri javobdan keyin boshqa jamoa javob berib, ballni yutishi mumkin.",
+  hBuzz: "Telefon tugmalari: har jamoa bitta telefonda tugma bosadi; eng tezi birinchi javob beradi.", hIntro: "Taxta ochilishidan oldin musiqali 3-2-1 sanog‘i.",
+  hubCard: "Smart English Arena", hubCardSub: "Proyektor va o‘quvchilar telefoni uchun grammatika o‘yinlari.",
   navQuizzes: "Testlar", tabMine: "Mening testlarim", tabBank: "Grammatika kutubxonasi", tabShared: "Ustozlar kutubxonasi", more: "Yana", preview: "Ko‘rish",
   dashHello: "Bugungi darsga tayyormisiz?", dashSub: "O‘yinni tanlang, testni tanlang va ikki bosishda boshlang.", startBtn: "Boshlash", recent: "So‘nggi testlar", seeAll: "Hammasi",
   quickAi: "AI bilan test yaratish", quickAiSub: "Grammatika mavzusini yozing, Gemini savollarni tuzadi.", quickAiBtn: "Yaratish", lastResults: "So‘nggi dars natijalari",

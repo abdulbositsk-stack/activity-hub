@@ -123,3 +123,17 @@ label.btn { margin: 0; font-weight: 400; }
   main { padding: 1rem; } .row { grid-template-columns: 1fr; gap: 0; }
   .who { display: none; } .topbar { padding: .6rem 1rem; }
 }
+
+/* Smart English Arena card */
+.arena-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1.25rem; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; border-radius: 18px; color: #fff;
+  background: radial-gradient(600px 200px at 0% 0%, rgba(255,255,255,.18), transparent 60%), linear-gradient(135deg, #4f46e5, #8b5cf6); box-shadow: 0 10px 30px rgba(79,70,229,.25); }
+.arena-logo { width: 72px; height: 72px; border-radius: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+.arena-txt h2 { margin: 0 0 .25rem; font-size: 1.35rem; }
+.arena-txt p { margin: 0; opacity: .92; max-width: 680px; }
+.arena-btns { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
+.arena-card .btn { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.35); color: #fff; }
+.arena-card .btn.primary { background: #ffcc1a; border-color: #ffcc1a; color: #241a00; }
+.login-arena { max-width: 760px; margin: 1.25rem auto 0; }
+@media (max-width: 800px) { .arena-card { grid-template-columns: auto 1fr; } .arena-btns { grid-column: 1 / -1; justify-content: flex-start; } .arena-logo { width: 56px; height: 56px; } }
+.login-arena .arena-card { grid-template-columns: auto 1fr; }
+.login-arena .arena-btns { grid-column: 1 / -1; justify-content: flex-start; }

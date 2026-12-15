@@ -27,13 +27,13 @@ export function openSetup(quiz) {
     const teamRows = (n) => Array.from({ length: n }, (_, i) => `<div class="team-input"><select data-av="${i}">${AVATARS.map((a, j) => `<option ${j === i ? "selected" : ""}>${a}</option>`).join("")}</select><input data-tn="${i}" value="${esc(TEAM_NAMES[i])}" maxlength="24"></div>`).join("");
     box.innerHTML = `<h2>🏆 ${esc(NAMES.board)} · ${esc(quiz.title)}</h2>
       <div class="grid g3">
-        <div class="field"><label>${esc(t("teamCount"))}</label><select id="stCount">${[2, 3, 4, 5, 6].map((n) => `<option ${n === settings.teamCount ? "selected" : ""}>${n}</option>`).join("")}</select></div>
-        <div class="field"><label>${esc(t("timer"))}</label><input id="stTimer" type="number" min="5" max="300" value="${quiz.timer || settings.timer}"></div>
-        <div class="field"><label>${esc(t("specials"))}</label><select id="stSpecial">${[0, 1, 2, 3].map((n) => `<option value="${n}" ${n === settings.specials ? "selected" : ""}>${n || esc(t("specialsOff"))}</option>`).join("")}</select></div>
-        <div class="field"><label>${esc(t("scoring"))}</label><select id="stMinus"><option value="1">${esc(t("minusOn"))}</option><option value="0" ${settings.minus ? "" : "selected"}>${esc(t("minusOff"))}</option></select></div>
-        <div class="field"><label>${esc(t("steal"))}</label><select id="stSteal"><option value="1">${esc(t("on"))}</option><option value="0" ${settings.steal ? "" : "selected"}>${esc(t("stealOff"))}</option></select></div>
-        <div class="field"><label>📱 ${esc(t("bzMode"))}</label><select id="stBuzz"><option value="0">${esc(t("bzTeacher"))}</option><option value="1" ${settings.buzzers ? "selected" : ""}>${esc(t("bzPhones"))}</option></select></div>
-        <div class="field"><label>${esc(t("introLabel"))}</label><select id="stIntro"><option value="1">${esc(t("on"))}</option><option value="0" ${settings.intro ? "" : "selected"}>${esc(t("off"))}</option></select></div>
+        <div class="field"><label>${esc(t("teamCount"))}</label><select id="stCount">${[2, 3, 4, 5, 6].map((n) => `<option ${n === settings.teamCount ? "selected" : ""}>${n}</option>`).join("")}</select><small class="hint">${esc(t("hTeams"))}</small></div>
+        <div class="field"><label>${esc(t("timer"))}</label><input id="stTimer" type="number" min="5" max="300" value="${quiz.timer || settings.timer}"><small class="hint">${esc(t("hTimer"))}</small></div>
+        <div class="field"><label>${esc(t("specials"))}</label><select id="stSpecial">${[0, 1, 2, 3].map((n) => `<option value="${n}" ${n === settings.specials ? "selected" : ""}>${n || esc(t("specialsOff"))}</option>`).join("")}</select><small class="hint">${esc(t("hSpecial"))}</small></div>
+        <div class="field"><label>${esc(t("scoring"))}</label><select id="stMinus"><option value="1">${esc(t("minusOn"))}</option><option value="0" ${settings.minus ? "" : "selected"}>${esc(t("minusOff"))}</option></select><small class="hint">${esc(t("hScoring"))}</small></div>
+        <div class="field"><label>${esc(t("steal"))}</label><select id="stSteal"><option value="1">${esc(t("on"))}</option><option value="0" ${settings.steal ? "" : "selected"}>${esc(t("stealOff"))}</option></select><small class="hint">${esc(t("hSteal"))}</small></div>
+        <div class="field"><label>📱 ${esc(t("bzMode"))}</label><select id="stBuzz"><option value="0">${esc(t("bzTeacher"))}</option><option value="1" ${settings.buzzers ? "selected" : ""}>${esc(t("bzPhones"))}</option></select><small class="hint">${esc(t("hBuzz"))}</small></div>
+        <div class="field"><label>${esc(t("introLabel"))}</label><select id="stIntro"><option value="1">${esc(t("on"))}</option><option value="0" ${settings.intro ? "" : "selected"}>${esc(t("off"))}</option></select><small class="hint">${esc(t("hIntro"))}</small></div>
       </div>
       <h3 style="margin:20px 0 6px">▦ ${esc(t("boardSize"))}</h3>
       <p class="tiny muted" style="margin:0 0 10px">${esc(t("boardSizeHint"))}</p>
