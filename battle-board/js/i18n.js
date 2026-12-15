@@ -221,6 +221,20 @@ Object.assign(UZ, {
   boardSize: "Taxta o‘lchami", boardSizeHint: "6 tagacha kategoriya va har biridagi savollar sonini tanlang. Qisqa dars uchun kichik taxta qulay.", rowsLabel: "Har kategoriyada savol",
 });
 
+Object.assign(EN, {
+  navQuizzes: "Quizzes", tabMine: "My quizzes", tabBank: "Grammar Library", tabShared: "Teachers' Library", more: "More", preview: "Preview",
+  dashHello: "Ready for today's lesson?", dashSub: "Pick a game, choose a quiz and start in two clicks.", startBtn: "Start", recent: "Recent quizzes", seeAll: "See all",
+  quickAi: "Make a quiz with AI", quickAiSub: "Type a grammar topic and Gemini writes the questions.", quickAiBtn: "Generate", lastResults: "Last class results",
+  noRecent: "No quizzes yet. Start with the Grammar Library or make one with AI.", account: "Account", guestName: "Guest", pickFrom: "Choose a quiz", toLogin: "Log in to see this tab.",
+  qcount: "questions",
+});
+Object.assign(UZ, {
+  navQuizzes: "Testlar", tabMine: "Mening testlarim", tabBank: "Grammatika kutubxonasi", tabShared: "Ustozlar kutubxonasi", more: "Yana", preview: "Ko‘rish",
+  dashHello: "Bugungi darsga tayyormisiz?", dashSub: "O‘yinni tanlang, testni tanlang va ikki bosishda boshlang.", startBtn: "Boshlash", recent: "So‘nggi testlar", seeAll: "Hammasi",
+  quickAi: "AI bilan test yaratish", quickAiSub: "Grammatika mavzusini yozing, Gemini savollarni tuzadi.", quickAiBtn: "Yaratish", lastResults: "So‘nggi dars natijalari",
+  noRecent: "Hali test yo‘q. Grammatika kutubxonasidan boshlang yoki AI bilan yarating.", account: "Hisob", guestName: "Mehmon", pickFrom: "Testni tanlang", toLogin: "Bu bo‘limni ko‘rish uchun kiring.",
+  qcount: "savol",
+});
 const DICTS = { en: EN, uz: UZ };
 let lang = "en";
 export function setLang(l) { lang = DICTS[l] ? l : "en"; document.documentElement.lang = lang; }
