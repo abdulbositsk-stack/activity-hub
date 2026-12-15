@@ -197,7 +197,8 @@ function renderLogin() {
       </form>
       <p id="login-msg" class="muted small"></p>
       ${TELEGRAM_URL ? `<p class="small">Yangiliklar: ${tgLink("tg-inline")}</p>` : ""}
-    </div>`;
+    </div>
+    <div class="login-arena">${arenaCard(true)}</div>`;
   const form = document.getElementById("login-form");
   const msg = document.getElementById("login-msg");
   const run = async (act) => {
@@ -263,13 +264,27 @@ function renderNoAccess() {
 // ---------- katalog ----------
 const filters = { q: "", cat: "", subject: "", grade: "", kind: "" };
 
+const arenaCard = (guest) => `
+  <section class="arena-card">
+    <img class="arena-logo" src="battle-board/img/logo.svg" alt="">
+    <div class="arena-txt">
+      <h2>Smart English Arena</h2>
+      <p>Ingliz tili grammatikasi bo'yicha sinf o'yinlari: proyektorda jamoaviy <b>Smart Battle</b> va o'quvchilar telefonida <b>Smart Quiz</b>. 54 ta tayyor mavzu, AI generator, Excel hisobot.</p>
+    </div>
+    <div class="arena-btns">
+      ${guest ? `<a class="btn primary" href="battle-board/#/quizzes/bank">▶ Mehmon sifatida o'ynash</a>`
+        : `<a class="btn primary" href="battle-board/">🏆 Arenani ochish</a><a class="btn" href="battle-board/#/ai">✨ AI bilan test</a>`}
+      <a class="btn ghost" href="battle-board/#/help">❓ Qanday ishlaydi</a>
+    </div>
+  </section>`;
+
 async function renderCatalog() {
   const items = await api.listItems();
   const uniq = (k) => [...new Set(items.map((i) => i[k]).filter(Boolean))].sort();
   const subjects = uniq("subject");
   const grades = uniq("grade");
 
-  $app.innerHTML = `
+  $app.innerHTML = arenaCard(false) + `
     <section class="toolbar">
       <input id="q" type="search" placeholder="Qidirish: nomi, tavsif, teg…" value="${esc(filters.q)}">
       <select id="f-subject"><option value="">Barcha fanlar</option>${subjects.map((s) => `<option ${s === filters.subject ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>

@@ -118,3 +118,18 @@ html.theme-bright .modal-back{background:rgba(20,24,43,.45)}
 .brand-mark.std img{object-fit:contain}
 .theme-btn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:17px;display:grid;place-items:center;line-height:1}
 .theme-btn:hover{background:var(--surface2)}
+
+/* ---- Help ---- */
+.field .hint{display:block;margin-top:5px;font-size:12px;line-height:1.35;color:var(--dim)}
+.help-link{display:inline-block;margin-top:22px;font-weight:700;text-decoration:none;color:var(--brand)}
+.help-quick{padding:18px 22px;border-radius:16px;background:linear-gradient(135deg,rgba(79,70,229,.1),rgba(155,92,246,.08));border:1px solid var(--line);margin-bottom:18px}
+.help-quick h3{margin:0 0 8px}
+.help-quick ol,.help-item ol{margin:0;padding-left:22px;display:grid;gap:8px;line-height:1.55}
+.help-list{display:grid;gap:10px}
+.help-item{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:0 18px}
+.help-item summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px;padding:15px 0;font-weight:800;font-size:16px}
+.help-item summary::-webkit-details-marker{display:none}
+.help-item summary:after{content:"＋";margin-left:auto;color:var(--muted)}
+.help-item[open] summary:after{content:"－"}
+.help-item[open]{padding-bottom:16px}
+.help-item .hi{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--surface2);font-size:17px}
