@@ -17,8 +17,8 @@ function applySettings() {
   setLang(settings.lang);
   configureAudio(settings);
   document.body.classList.toggle("reduce-motion", !!settings.reduceMotion);
-  document.documentElement.classList.toggle("theme-bright", settings.theme === "bright");
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", settings.theme === "bright" ? "#f3f5fc" : "#0a0f1f");
+  document.documentElement.classList.toggle("theme-bright", settings.theme !== "dark");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", settings.theme !== "dark" ? "#f6f7fb" : "#0a0f1f");
   const name = settings.platformName || NAMES.platform;
   $("#brandName").textContent = name; document.title = name;
   $("#brandOrg").textContent = settings.orgName || "";
@@ -30,18 +30,18 @@ function applySettings() {
 /* ---------------- router ---------------- */
 const app = $("#app");
 let editorDirty = false;
-const routes = { login: viewLogin, "": viewHome, library: viewLibrary, shared: viewShared, bank: viewBank, create: viewCreate, ai: () => viewAi(app, { editQuestion, openSetup, go }), edit: viewEditor, settings: viewSettings, reports: viewReports };
+const routes = { login: viewLogin, "": viewHome, quizzes: viewQuizzes, library: () => go("quizzes/mine"), shared: () => go("quizzes/shared"), bank: () => go("quizzes/bank"), create: viewCreate, ai: () => viewAi(app, { editQuestion, openSetup, go }), edit: viewEditor, settings: viewSettings, reports: viewReports };
 
 let authOk = null; // null = checking, true = signed-in teacher (or no login needed), false = guest
 // Guests (not logged in) may play the ready Grammar Library quizzes; everything else needs a teacher login.
-const GUEST_ROUTES = ["", "bank", "reports", "settings", "login"];
+const GUEST_ROUTES = ["", "quizzes", "bank", "reports", "settings", "login"];
 export const isGuest = () => authOk === false;
 let loginReason = "";
 async function route() {
   const [name, arg] = location.hash.replace(/^#\/?/, "").split("/");
   if (isGuest() && !GUEST_ROUTES.includes(name)) { loginReason = name; location.hash = "#/login"; return; }
   const fn = routes[name] || viewHome;
-  renderNav(name);
+  renderNav(name === "library" || name === "bank" || name === "shared" || name === "edit" ? "quizzes" : name === "ai" ? "create" : name);
   window.scrollTo(0, 0);
   fn(arg ? decodeURIComponent(arg) : undefined);
 }
@@ -55,10 +55,39 @@ window.addEventListener("hashchange", async (e) => {
 });
 
 function renderNav(active) {
-  let items = [["", "home"], ["library", "library"], ["shared", "sharedNav"], ["bank", "bank"], ["ai", "aiNav"], ["create", "create"], ["reports", "reports"], ["settings", "settings"]];
-  if (isGuest()) items = items.filter(([p]) => GUEST_ROUTES.includes(p)).concat([["login", "guestLogin"]]);
-  $("#nav").innerHTML = items.map(([p, k]) => `<a href="#/${p}" class="${(active || "") === p ? "active" : ""} ${p === "login" ? "nav-login" : ""}">${p === "login" ? "🔑 " : ""}${esc(t(k))}</a>`).join("");
+  const items = [["", "home", "🏠"], ["quizzes", "navQuizzes", "📚"], ["create", "create", "✨"], ["reports", "reports", "📊"]];
+  $("#nav").innerHTML = items.map(([p, k, i]) => `<a href="#/${p}" class="${(active || "") === p ? "active" : ""}"><span class="ni">${i}</span>${esc(t(k))}</a>`).join("");
+  $("#acctInit").textContent = isGuest() || !authEmail ? "👤" : authEmail[0].toUpperCase();
+  $("#acctBtn").classList.toggle("guest", isGuest());
 }
+$("#acctBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const items = [
+    { html: `<div class="menu-who"><b>${esc(isGuest() || !authEmail ? t("guestName") : authEmail)}</b><span>${esc(isGuest() ? t("syncOut") : t("syncOk"))}</span></div>` },
+    { icon: "⚙️", label: t("settings"), run: () => go("settings") },
+    { icon: "↩", label: "Activity Hub", run: () => (location.href = "../") },
+    isGuest() ? { icon: "🔑", label: t("guestLogin"), run: () => go("login") }
+      : authEmail ? { icon: "⎋", label: t("logout"), danger: true, run: async () => { if (!(await confirmBox(t("logoutConfirm"), { okText: t("logout") }))) return; await (await import("./cloud.js")).signOut(); location.hash = "#/login"; location.reload(); } } : null,
+  ].filter(Boolean);
+  openMenu(e.currentTarget, items, { align: "right" });
+});
+
+// Small drop-down menu (the ⋯ button on quiz cards and the account button).
+export function openMenu(anchor, items, { align = "right" } = {}) {
+  closeMenu();
+  const m = document.createElement("div"); m.className = "menu"; m.setAttribute("role", "menu");
+  m.innerHTML = items.map((it, i) => it.html ? it.html : `<button role="menuitem" data-i="${i}" class="${it.danger ? "danger" : ""}" ${it.disabled ? "disabled" : ""}><span class="mi">${it.icon || ""}</span>${esc(it.label)}</button>`).join("");
+  document.body.appendChild(m);
+  const r = anchor.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  let top = r.bottom + 6 + window.scrollY; if (r.bottom + 6 + h > innerHeight && r.top - h - 6 > 0) top = r.top - h - 6 + window.scrollY;
+  m.style.top = top + "px"; m.style.left = Math.max(8, Math.min(innerWidth - w - 8, align === "right" ? r.right - w : r.left)) + "px";
+  m.onclick = (e) => { const b = e.target.closest("[data-i]"); if (!b) return; closeMenu(); items[+b.dataset.i].run?.(); };
+  setTimeout(() => document.addEventListener("click", closeMenu, { once: true }), 0);
+  document.addEventListener("keydown", menuKey);
+}
+function menuKey(e) { if (e.key === "Escape") closeMenu(); }
+function closeMenu() { document.querySelectorAll(".menu").forEach((m) => m.remove()); document.removeEventListener("keydown", menuKey); }
+window.addEventListener("hashchange", closeMenu);
 
 $("#langSwitch").addEventListener("click", (e) => { const l = e.target.dataset.lang; if (l) { updateSettings({ lang: l }); route(); } });
 
@@ -73,73 +102,190 @@ function viewHome() {
       <h1>${esc(words.join(" "))} <span>${esc(last)}</span></h1>
       <p class="tagline">${esc(t("tagline"))}</p>
       <p class="sub">${esc(t("heroSub"))}</p>
-      ${saved ? `<div class="resume" style="max-width:640px;margin:20px auto 0;justify-content:center"><b>⚡ ${esc(t("resumeTitle"))}: ${esc(saved.quiz?.title || "")}</b>
-        <button class="btn sm gold" id="resumeBtn">${esc(t("resume"))}</button><button class="btn sm ghost" id="discardBtn">${esc(t("discard"))}</button></div>` : ""}
+      ${saved ? `<div class="resume"><b>⚡ ${esc(t("resumeTitle"))}: ${esc(saved.quiz?.title || "")}</b><span class="sp"></span><button class="btn sm ghost" id="discardBtn">${esc(t("discard"))}</button><button class="btn sm gold" id="resumeBtn">${esc(t("resume"))}</button></div>` : ""}
       ${isGuest() ? `<div class="guest-note"><span>👋 ${esc(t("guestNote"))}</span><a class="btn sm primary" href="#/login">🔑 ${esc(t("guestLogin"))}</a></div>` : ""}
     </section>
-    <h2 style="font-family:var(--display);margin:32px 0 0">${esc(t("chooseMode"))}</h2>
+    <h2 class="sec-title">${esc(t("chooseMode"))}</h2>
     <div class="modes">
       <div class="mode board"><div class="ico">🏆</div><h2>${esc(NAMES.board)}</h2><p>${esc(t("modeBoardDesc"))}</p>
-        <div class="row">${isGuest() ? `<a class="btn gold" href="#/bank">${esc(t("openBank"))}</a>` : `<a class="btn gold" href="#/library">${esc(t("openLibrary"))}</a><a class="btn ghost" href="#/bank">${esc(t("openBank"))}</a>`}</div></div>
+        <div class="row"><button class="btn gold" data-start="battle">▶ ${esc(t("startBtn"))}</button><a class="btn ghost" href="#/quizzes/${isGuest() ? "bank" : "mine"}">📚 ${esc(t("navQuizzes"))}</a></div></div>
       <div class="mode live"><div class="ico">📱</div><h2>${esc(NAMES.live)}</h2><p>${esc(t("modeLiveDesc"))}</p>
-        <div class="row"><button class="btn primary" id="liveBtn">▶ ${esc(t("livePick"))}</button><a class="btn ghost" href="#/ai">✨ ${esc(t("aiNav"))}</a></div></div>
+        <div class="row"><button class="btn primary" data-start="live">▶ ${esc(t("startBtn"))}</button><a class="btn ghost" href="#/${isGuest() ? "login" : "ai"}">✨ ${esc(t("aiNav"))}</a></div></div>
     </div>
   </div>`;
   $("#resumeBtn")?.addEventListener("click", () => resumeGame(saved));
-  $("#liveBtn").onclick = () => (isGuest() ? go("bank") : pickLiveQuiz());
   $("#discardBtn")?.addEventListener("click", () => { S.clearSession(); viewHome(); });
+  $$("[data-start]").forEach((b) => (b.onclick = () => pickQuiz(b.dataset.start)));
 }
 
-// Choose a quiz for Smart Quiz (only multiple choice / true-false questions are used).
-function pickLiveQuiz() {
-  const mine = S.listQuizzes().filter((q) => S.liveCount(q)).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+// Pick a quiz, then start Smart Battle ("battle") or Smart Quiz ("live").
+function pickQuiz(mode) {
+  const start = (q) => (mode === "live" ? openLive(q) : openSetup(q));
+  const mine = isGuest() ? [] : S.listQuizzes().filter((q) => (mode === "live" ? S.liveCount(q) : S.countQuestions(q))).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+  let tab = mine.length ? "mine" : "bank";
   modal((box, close) => {
-    box.innerHTML = `<h2>📱 ${esc(NAMES.live)} · ${esc(t("pickQuiz"))}</h2><p class="muted" style="margin-top:-8px">${esc(t("liveOnlyChoice"))}</p>
-      <div class="list">${mine.map((q) => `<button class="item" style="text-align:left" data-id="${esc(q.id)}"><div><h3>${esc(q.title)}</h3><div class="meta"><span>${S.liveCount(q)} ${esc(t("questions"))}</span>${q.level ? `<span class="tag">${esc(q.level)}</span>` : ""}</div></div><span class="btn sm primary">▶</span></button>`).join("") || `<div class="empty">${esc(t("liveNoQuizzes"))}</div>`}</div>
-      <div class="row" style="margin-top:16px"><a class="btn ghost" href="#/ai">✨ ${esc(t("aiNav"))}</a><a class="btn ghost" href="#/bank">📘 ${esc(t("bank"))}</a></div>`;
-    box.onclick = (e) => { const it = e.target.closest("[data-id]"); if (it) { close(); openLive(S.getQuiz(it.dataset.id)); } else if (e.target.closest("a")) close(); };
-  });
+    const draw = () => {
+      const s = ($("#pkSearch", box)?.value || "").toLowerCase();
+      const rows = tab === "mine" ? mine.filter((q) => !s || q.title.toLowerCase().includes(s)).map((q) => ({ id: q.id, title: q.title, level: q.level, n: mode === "live" ? S.liveCount(q) : S.countQuestions(q) }))
+        : BANK.filter((b) => !s || b.topic.toLowerCase().includes(s)).map((b) => ({ id: b.id, title: b.topic, level: b.level, n: 25 }));
+      $("#pkList", box).innerHTML = rows.map((r) => `<button class="pick-row" data-id="${esc(r.id)}"><b>${esc(r.title)}</b><span class="meta">${r.level ? `<span class="tag">${esc(r.level)}</span>` : ""}${r.n} ${esc(t("qcount"))}</span><span class="btn sm ${mode === "live" ? "primary" : "gold"}">▶</span></button>`).join("") || `<div class="empty sm">${esc(t("liveNoQuizzes"))}</div>`;
+      $$(".tabs button", box).forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+    };
+    box.innerHTML = `<h2>${mode === "live" ? "📱 " + esc(NAMES.live) : "🏆 " + esc(NAMES.board)} · ${esc(t("pickFrom"))}</h2>
+      <div class="tabs">${isGuest() ? "" : `<button data-tab="mine">${esc(t("tabMine"))} <span class="cnt">${mine.length}</span></button>`}<button data-tab="bank">${esc(t("tabBank"))} <span class="cnt">${BANK.length}</span></button></div>
+      <input class="input" id="pkSearch" placeholder="${esc(t("search"))}" style="margin:12px 0">
+      <div class="pick-list" id="pkList"></div>`;
+    $("#pkSearch", box).oninput = draw; draw();
+    box.onclick = (e) => {
+      const tb = e.target.closest("[data-tab]"); if (tb) { tab = tb.dataset.tab; return draw(); }
+      const it = e.target.closest(".pick-row"); if (!it) return;
+      close(); start(tab === "mine" ? S.getQuiz(it.dataset.id) : buildBankQuiz(BANK.find((b) => b.id === it.dataset.id)));
+    };
+  }, { wide: true });
 }
 
-/* ---------------- library ---------------- */
+/* ---------------- Quizzes: My quizzes · Grammar Library · Teachers' Library ---------------- */
 function quizMeta(q) {
-  return [q.level && `<span class="tag">${esc(q.level)}</span>`, q.age && `<span class="tag">${esc(q.age)}</span>`,
-    `<span>${S.countQuestions(q)} ${esc(t("questions"))}</span>`, `<span>${q.categories.length} ${esc(t("categories"))}</span>`].filter(Boolean).join("");
+  return [q.level && `<span class="tag">${esc(q.level)}</span>`, q.age && `<span class="tag">${esc(t(String(q.age).toLowerCase()))}</span>`,
+    q.source === "ai" && `<span class="tag gold">✨ AI</span>`, wantsShare(q) && `<span class="tag ok" title="${esc(t("unshareHint"))}">🌐 ${esc(t("sharedOn"))}</span>`].filter(Boolean).join("");
 }
-function viewLibrary() {
+const cardHtml = ({ id, title, meta, sub, live = true }) => `<div class="qcard" data-id="${esc(id)}">
+  <button class="qc-body" data-act="open"><h3>${esc(title)}</h3><div class="meta">${meta}</div>${sub ? `<div class="qc-sub">${sub}</div>` : ""}</button>
+  <div class="qc-actions"><button class="btn sm gold" data-act="play">🏆 ${esc(NAMES.board)}</button><button class="btn sm primary" data-act="live" ${live ? "" : "disabled"}>📱 ${esc(NAMES.live)}</button><button class="btn sm ghost icon more" data-act="more" title="${esc(t("more"))}" aria-label="${esc(t("more"))}">⋯</button></div></div>`;
+
+function viewQuizzes(tab) {
+  if (!["mine", "bank", "shared"].includes(tab)) tab = isGuest() ? "bank" : "mine";
+  const tabs = [["mine", "tabMine", "📁"], ["bank", "tabBank", "📘"], ["shared", "tabShared", "🌐"]];
   app.innerHTML = `<div class="shell">
-    <div class="page-head"><div><h1>${esc(t("library"))}</h1><p>${esc(t("libSub"))}</p></div>
-      <div class="row"><a class="btn primary" href="#/create">+ ${esc(t("createQuiz"))}</a><button class="btn ghost" id="impBtn">${esc(t("importFile"))}</button></div></div>
-    <div class="toolbar" style="grid-template-columns:1fr 200px"><input class="input" id="libSearch" placeholder="${esc(t("search"))}">
-      <select class="input" id="libLevel"><option value="">${esc(t("allLevels"))}</option>${LEVELS.map((l) => `<option>${l}</option>`).join("")}</select></div>
-    <div class="list" id="libList"></div></div>`;
+    <div class="page-head"><div><h1>${esc(t("navQuizzes"))}</h1></div>
+      <div class="row">${isGuest() ? "" : `<button class="btn ghost" id="impBtn">📂 ${esc(t("importFile"))}</button><a class="btn primary" href="#/create">+ ${esc(t("createQuiz"))}</a>`}</div></div>
+    <div class="tabs big">${tabs.map(([k, l, i]) => `<a href="#/quizzes/${k}" class="${k === tab ? "on" : ""} ${isGuest() && k !== "bank" ? "locked" : ""}">${i} ${esc(t(l))}${isGuest() && k !== "bank" ? " 🔒" : ""}</a>`).join("")}</div>
+    <div class="toolbar"><input class="input" id="qSearch" placeholder="${esc(t("search"))}">
+      <select class="input" id="qLevel"><option value="">${esc(t("allLevels"))}</option>${LEVELS.map((l) => `<option>${l}</option>`).join("")}</select>
+      ${tab === "bank" ? `<select class="input" id="qExtra"><option value="">${esc(t("allAges"))}</option>${AGES.map((a) => `<option value="${a}">${esc(t(a.toLowerCase()))}</option>`).join("")}</select>`
+        : tab === "shared" ? `<select class="input" id="qExtra"><option value="">${esc(t("shAll"))}</option><option value="mine">${esc(t("shMine"))}</option></select>` : `<span></span>`}</div>
+    <div class="card-grid" id="qList"><div class="empty"><span class="spinner"></span></div></div></div>`;
+  $("#impBtn")?.addEventListener("click", importFile);
+  if (isGuest() && tab !== "bank") { $("#qList").innerHTML = `<div class="empty">${esc(t("toLogin"))}<div style="margin-top:12px"><a class="btn primary" href="#/login">🔑 ${esc(t("guestLogin"))}</a></div></div>`; return; }
+  ({ mine: tabMine, bank: tabBank, shared: tabShared })[tab]();
+}
+const filters = () => ({ s: $("#qSearch").value.toLowerCase(), lv: $("#qLevel").value, x: $("#qExtra")?.value || "" });
+const bindFilters = (draw) => { ["qSearch", "qLevel", "qExtra"].forEach((id) => { const el = $("#" + id); if (el) el.oninput = draw; }); draw(); };
+
+function tabMine() {
   const draw = () => {
-    const s = $("#libSearch").value.toLowerCase(), lv = $("#libLevel").value;
+    const { s, lv } = filters();
     const all = S.listQuizzes().filter((q) => (!lv || q.level === lv) && (!s || `${q.title} ${q.topic} ${q.level}`.toLowerCase().includes(s))).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
-    $("#libList").innerHTML = all.length ? all.map((q) => `<div class="item" data-id="${esc(q.id)}"><div><h3>${esc(q.title)}</h3><div class="meta">${quizMeta(q)}<span>· ${esc(t("edited"))} ${new Date(q.updatedAt).toLocaleDateString()}</span></div></div>
-      <div class="row"><button class="btn sm gold" data-act="play">🏆 ${esc(NAMES.board)}</button><button class="btn sm primary" data-act="live" ${S.liveCount(q) ? "" : "disabled"}>📱 ${esc(NAMES.live)}</button><button class="btn sm" data-act="edit">${esc(t("edit"))}</button>
-      <button class="btn sm ghost ${wantsShare(q) ? "on-share" : ""}" data-act="share" title="${esc(wantsShare(q) ? t("unshareHint") : t("shareHint"))}">🌐 ${esc(wantsShare(q) ? t("sharedOn") : t("share"))}</button><button class="btn sm ghost" data-act="dup">${esc(t("duplicate"))}</button><button class="btn sm ghost" data-act="exp">${esc(t("export"))}</button><button class="btn sm ghost" data-act="del" title="${esc(t("delete"))}">🗑</button></div></div>`).join("")
-      : `<div class="empty">${esc(t("noQuizzes"))}<div class="row" style="justify-content:center;margin-top:14px"><a class="btn primary" href="#/create">${esc(t("createQuiz"))}</a><a class="btn ghost" href="#/bank">${esc(t("openBank"))}</a></div></div>`;
+    $("#qList").innerHTML = all.length ? all.map((q) => cardHtml({ id: q.id, title: q.title, meta: quizMeta(q) + `<span>${S.countQuestions(q)} ${esc(t("qcount"))}</span>`, sub: `${esc(t("edited"))} ${new Date(q.updatedAt).toLocaleDateString()}`, live: !!S.liveCount(q) })).join("")
+      : `<div class="empty">${esc(t("noQuizzes"))}<div class="row" style="justify-content:center;margin-top:14px"><a class="btn ghost" href="#/quizzes/bank">📘 ${esc(t("openBank"))}</a><a class="btn primary" href="#/create">+ ${esc(t("createQuiz"))}</a></div></div>`;
   };
-  $("#libSearch").oninput = draw; $("#libLevel").onchange = draw; draw();
-  $("#impBtn").onclick = importFile;
-  $("#libList").onclick = async (e) => {
+  bindFilters(draw);
+  $("#qList").onclick = async (e) => {
     const b = e.target.closest("[data-act]"); if (!b) return;
-    const id = b.closest(".item").dataset.id, q = S.getQuiz(id); if (!q) return;
+    const id = b.closest(".qcard").dataset.id, q = S.getQuiz(id); if (!q) return;
     const act = b.dataset.act;
-    if (act === "play") openSetup(q);
-    if (act === "live") openLive(q);
-    if (act === "edit") go("edit/" + id);
-    if (act === "share") {
+    if (act === "open") return go("edit/" + id);
+    if (act === "play") return openSetup(q);
+    if (act === "live") return openLive(q);
+    const share = async () => {
       if (!["ok", "saving", "error"].includes(syncState().status)) return toast(t("sharedLogin"));
       const on = !wantsShare(q); q.shared = on; S.saveQuiz(q);
       if (!on) unshareQuiz(q.id).catch(() => {});
-      toast(on ? t("sharedToast") : t("unsharedToast")); draw(); return;
-    }
-    if (act === "dup") { const c = S.clone(q); c.id = S.uid("quiz"); c.title += " (" + t("copy") + ")"; c.shared = false; if (c.source === "ai") c.source = "copy"; S.saveQuiz(c); draw(); }
-    if (act === "exp") S.downloadJson(q, S.safeName(q.title) + ".json");
-    if (act === "del" && (await confirmBox(t("confirmDelete"), { okText: t("delete"), danger: true }))) { S.deleteQuiz(id); draw(); }
+      toast(on ? t("sharedToast") : t("unsharedToast")); draw();
+    };
+    openMenu(b, [
+      { icon: "✏️", label: t("edit"), run: () => go("edit/" + id) },
+      { icon: "🌐", label: wantsShare(q) ? t("unshare") : t("share"), run: share },
+      { icon: "⧉", label: t("duplicate"), run: () => { const c = S.clone(q); c.id = S.uid("quiz"); c.title += " (" + t("copy") + ")"; c.shared = false; if (c.source === "ai") c.source = "copy"; S.saveQuiz(c); draw(); } },
+      { icon: "⬇", label: t("export"), run: () => S.downloadJson(q, S.safeName(q.title) + ".json") },
+      { icon: "🗑", label: t("delete"), danger: true, run: async () => { if (await confirmBox(t("confirmDelete"), { okText: t("delete"), danger: true })) { S.deleteQuiz(id); draw(); } } },
+    ]);
   };
+}
+
+function tabBank() {
+  const draw = () => {
+    const { s, lv, x } = filters();
+    const list = BANK.filter((b) => (!x || b.age === x) && (!lv || b.level === lv) && (!s || b.topic.toLowerCase().includes(s)));
+    $("#qList").innerHTML = list.map((b) => cardHtml({ id: b.id, title: b.topic, meta: `<span class="tag">${esc(b.level)}</span><span class="tag">${esc(t(b.age.toLowerCase()))}</span><span>25 ${esc(t("qcount"))}</span>` })).join("") || `<div class="empty">—</div>`;
+  };
+  bindFilters(draw);
+  $("#qList").onclick = (e) => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const entry = BANK.find((x) => x.id === b.closest(".qcard").dataset.id), quiz = buildBankQuiz(entry), act = b.dataset.act;
+    if (act === "open") return previewQuiz(quiz, { bank: true });
+    if (act === "play") return openSetup(quiz);
+    if (act === "live") return openLive(quiz);
+    openMenu(b, [
+      { icon: "👁", label: t("preview"), run: () => previewQuiz(quiz, { bank: true }) },
+      ...(isGuest() ? [] : [
+        { icon: "⬇", label: t("saveToMine"), run: () => { S.saveQuiz(quiz); toast(t("saved")); } },
+        { icon: "✏️", label: t("edit"), run: () => { S.saveQuiz(quiz); go("edit/" + quiz.id); } }]),
+    ]);
+  };
+}
+
+async function tabShared() {
+  let data;
+  try { data = await listShared(); } catch { data = null; }
+  if (!location.hash.startsWith("#/quizzes/shared")) return;
+  if (!data || !data.signedIn) { $("#qList").innerHTML = `<div class="empty">${esc(data ? t("sharedLogin") : t("sharedErr"))}${data ? `<div style="margin-top:12px"><a class="btn primary" href="#/login">${esc(t("syncLogin"))}</a></div>` : ""}</div>`; return; }
+  const mineIds = new Set(S.listQuizzes().map((q) => q.id));
+  const draw = () => {
+    const { s, lv, x: who } = filters();
+    const list = data.items.filter((x) => (!lv || x.level === lv) && (!who || x.owner === data.me) && (!s || `${x.title} ${x.topic} ${x.author}`.toLowerCase().includes(s)));
+    $("#qList").innerHTML = list.length ? list.map((x) => cardHtml({ id: x.id, title: x.title,
+      meta: `${x.level ? `<span class="tag">${esc(x.level)}</span>` : ""}${x.age ? `<span class="tag">${esc(t(x.age.toLowerCase()))}</span>` : ""}${x.source === "ai" ? `<span class="tag gold">✨ AI</span>` : ""}<span>${x.qcount} ${esc(t("qcount"))}</span>`,
+      sub: `👤 ${esc(x.author || "—")} · ${new Date(x.updated_at).toLocaleDateString()}${mineIds.has(x.id) ? ` · ✓ ${esc(t("shInMine"))}` : ""}` })).join("")
+      : `<div class="empty">${esc(data.items.length ? "—" : t("sharedEmpty"))}${data.items.length ? "" : `<div style="margin-top:12px"><a class="btn primary" href="#/ai">✨ ${esc(t("aiNav"))}</a></div>`}</div>`;
+  };
+  bindFilters(draw);
+  const fetchQuiz = async (b) => { b.disabled = true; const q = await getShared(b.closest(".qcard").dataset.id).catch(() => null); b.disabled = false; if (!q) toast(t("sharedErr")); return q; };
+  const copy = (quiz) => {
+    const own = data.items.find((x) => x.id === quiz.id)?.owner === data.me;
+    const c = S.clone(quiz); delete c.author;
+    if (!own) { c.id = S.uid("quiz"); c.source = "shared"; c.shared = false; c.sharedFrom = quiz.author || ""; }
+    S.saveQuiz(c); mineIds.add(quiz.id); draw(); toast(t("saved"));
+  };
+  $("#qList").onclick = async (e) => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const id = b.closest(".qcard").dataset.id, act = b.dataset.act, row = data.items.find((x) => x.id === id);
+    if (act === "more") {
+      return openMenu(b, [
+        { icon: "👁", label: t("preview"), run: async () => { const q = await fetchQuiz(b); if (q) previewQuiz(q, { onCopy: () => copy(q) }); } },
+        { icon: "⬇", label: mineIds.has(id) ? "✓ " + t("shInMine") : t("shCopy"), disabled: mineIds.has(id), run: async () => { const q = await fetchQuiz(b); if (q) copy(q); } },
+        ...(row?.owner === data.me ? [{ icon: "✕", label: t("unshare"), danger: true, run: async () => {
+          if (!(await confirmBox(t("unshareConfirm"), { okText: t("unshare"), danger: true }))) return;
+          try { await unshareQuiz(id); const q = S.getQuiz(id); if (q) { q.shared = false; S.saveQuiz(q); } data.items = data.items.filter((x) => x.id !== id); draw(); toast(t("unsharedToast")); } catch { toast(t("sharedErr")); }
+        } }] : []),
+      ]);
+    }
+    const quiz = await fetchQuiz(b); if (!quiz) return;
+    if (act === "open") previewQuiz(quiz, { onCopy: mineIds.has(id) ? null : () => copy(quiz) });
+    if (act === "play") openSetup(quiz);
+    if (act === "live") openLive(quiz);
+  };
+}
+
+// Read-only look at all questions, with the play buttons at the bottom right.
+function previewQuiz(quiz, { bank = false, onCopy = null } = {}) {
+  modal((box, close) => {
+    box.innerHTML = `<h2>${esc(quiz.title)}</h2><div class="meta" style="margin:-8px 0 16px">${quizMeta(quiz)}<span>${S.countQuestions(quiz)} ${esc(t("qcount"))}</span></div>
+      ${quiz.categories.map((c) => `<h3 style="margin:16px 0 6px">${esc(c.name)}</h3>${c.questions.map((q) => `<div class="qrow" style="cursor:default"><span class="pts">${q.points}</span><div class="qt"><div>${esc(q.prompt)} ${q.text ? `<i class="muted">${esc(q.text)}</i>` : ""}</div><div class="a">✓ ${esc(q.answer)}</div></div><span></span></div>`).join("")}`).join("")}
+      <div class="modal-foot sticky">
+        ${bank && !isGuest() ? `<button class="btn ghost" data-a="save">⬇ ${esc(t("saveToMine"))}</button><button class="btn ghost" data-a="edit">✏️ ${esc(t("edit"))}</button>` : ""}
+        ${onCopy ? `<button class="btn ghost" data-a="copy">⬇ ${esc(t("shCopy"))}</button>` : ""}
+        <span class="sp"></span><button class="btn primary" data-a="live" ${S.liveCount(quiz) ? "" : "disabled"}>📱 ${esc(NAMES.live)}</button><button class="btn gold" data-a="play">🏆 ${esc(NAMES.board)}</button></div>`;
+    box.onclick = (e) => {
+      const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
+      close();
+      if (a === "play") openSetup(quiz);
+      if (a === "live") openLive(quiz);
+      if (a === "save") { S.saveQuiz(quiz); toast(t("saved")); }
+      if (a === "edit") { S.saveQuiz(quiz); go("edit/" + quiz.id); }
+      if (a === "copy") onCopy();
+    };
+  }, { wide: true });
 }
 
 function importFile() {
@@ -152,94 +298,12 @@ function importFile() {
         let data = JSON.parse(r.result);
         const list = Array.isArray(data) ? data : data.quizzes || [data];
         list.forEach((x) => S.saveQuiz(S.normalizeQuiz(x)));
-        toast(`${t("importOk")}: ${list.length}`); go("library"); route();
+        toast(`${t("importOk")}: ${list.length}`); go("quizzes/mine"); route();
       } catch (err) { toast(t("importFail") + ": " + err.message); }
     };
     r.readAsText(f);
   };
   inp.click();
-}
-
-/* ---------------- Teachers' Library (shared) ---------------- */
-async function viewShared() {
-  app.innerHTML = `<div class="shell">
-    <div class="page-head"><div><h1>🌐 ${esc(t("sharedNav"))}</h1><p>${esc(t("sharedSub"))}</p></div></div>
-    <div class="toolbar"><input class="input" id="shSearch" placeholder="${esc(t("search"))}">
-      <select class="input" id="shLevel"><option value="">${esc(t("allLevels"))}</option>${LEVELS.map((l) => `<option>${l}</option>`).join("")}</select>
-      <select class="input" id="shWho"><option value="">${esc(t("shAll"))}</option><option value="mine">${esc(t("shMine"))}</option></select></div>
-    <div class="list" id="shList"><div class="empty"><span class="spinner"></span></div></div></div>`;
-  let data;
-  try { data = await listShared(); } catch { data = null; }
-  if (!data || !data.signedIn) { $("#shList").innerHTML = `<div class="empty">${esc(data ? t("sharedLogin") : t("sharedErr"))}${data ? `<div style="margin-top:12px"><a class="btn primary" href="#/login">${esc(t("syncLogin"))}</a></div>` : ""}</div>`; return; }
-  const mineIds = new Set(S.listQuizzes().map((q) => q.id));
-  const draw = () => {
-    const s = $("#shSearch").value.toLowerCase(), lv = $("#shLevel").value, who = $("#shWho").value;
-    const list = data.items.filter((x) => (!lv || x.level === lv) && (!who || x.owner === data.me) && (!s || `${x.title} ${x.topic} ${x.author}`.toLowerCase().includes(s)));
-    $("#shList").innerHTML = list.length ? list.map((x) => `<div class="item" data-id="${esc(x.id)}"><div><h3>${esc(x.title)}</h3>
-      <div class="meta">${x.level ? `<span class="tag">${esc(x.level)}</span>` : ""}${x.age ? `<span class="tag">${esc(t(x.age.toLowerCase()))}</span>` : ""}${x.source === "ai" ? `<span class="tag gold">✨ AI</span>` : ""}
-      <span>${x.qcount} ${esc(t("questions"))}</span><span>· 👤 ${esc(x.author || "—")}</span><span>· ${new Date(x.updated_at).toLocaleDateString()}</span></div></div>
-      <div class="row"><button class="btn sm gold" data-sh="play">🏆 ${esc(NAMES.board)}</button><button class="btn sm primary" data-sh="live">📱 ${esc(NAMES.live)}</button>
-      <button class="btn sm" data-sh="copy">${mineIds.has(x.id) ? "✓ " + esc(t("shInMine")) : "⬇ " + esc(t("shCopy"))}</button>
-      ${x.owner === data.me ? `<button class="btn sm ghost" data-sh="unshare" title="${esc(t("unshareHint"))}">✕ ${esc(t("unshare"))}</button>` : ""}</div></div>`).join("")
-      : `<div class="empty">${esc(data.items.length ? "—" : t("sharedEmpty"))}${data.items.length ? "" : `<div style="margin-top:12px"><a class="btn primary" href="#/ai">✨ ${esc(t("aiNav"))}</a></div>`}</div>`;
-  };
-  ["shSearch", "shLevel", "shWho"].forEach((id) => ($("#" + id).oninput = draw)); draw();
-  $("#shList").onclick = async (e) => {
-    const b = e.target.closest("[data-sh]"); if (!b) return;
-    const id = b.closest(".item").dataset.id, act = b.dataset.sh;
-    b.disabled = true;
-    if (act === "unshare") {
-      if (!(await confirmBox(t("unshareConfirm"), { okText: t("unshare"), danger: true }))) { b.disabled = false; return; }
-      try { await unshareQuiz(id); const q = S.getQuiz(id); if (q) { q.shared = false; S.saveQuiz(q); } data.items = data.items.filter((x) => x.id !== id); draw(); toast(t("unsharedToast")); } catch { toast(t("sharedErr")); b.disabled = false; }
-      return;
-    }
-    const quiz = await getShared(id).catch(() => null); b.disabled = false;
-    if (!quiz) return toast(t("sharedErr"));
-    if (act === "play") openSetup(quiz);
-    if (act === "live") openLive(quiz);
-    if (act === "copy") {
-      const own = data.items.find((x) => x.id === id)?.owner === data.me;
-      const c = S.clone(quiz); delete c.author;
-      if (!own) { c.id = S.uid("quiz"); c.source = "shared"; c.shared = false; c.sharedFrom = quiz.author || ""; }
-      S.saveQuiz(c); mineIds.add(id); draw(); toast(t("saved"));
-    }
-  };
-}
-
-/* ---------------- grammar bank ---------------- */
-function viewBank() {
-  app.innerHTML = `<div class="shell">
-    <div class="page-head"><div><h1>📘 ${esc(t("bank"))}</h1><p>${esc(t("bankSub"))}</p></div></div>
-    <div class="toolbar"><input class="input" id="bSearch" placeholder="${esc(t("search"))}">
-      <select class="input" id="bAge"><option value="">${esc(t("allAges"))}</option>${AGES.map((a) => `<option value="${a}">${esc(t(a.toLowerCase()))}</option>`).join("")}</select>
-      <select class="input" id="bLevel"><option value="">${esc(t("allLevels"))}</option>${LEVELS.map((l) => `<option>${l}</option>`).join("")}</select></div>
-    <div class="bank-grid" id="bList"></div></div>`;
-  const draw = () => {
-    const s = $("#bSearch").value.toLowerCase(), a = $("#bAge").value, l = $("#bLevel").value;
-    const list = BANK.filter((b) => (!a || b.age === a) && (!l || b.level === l) && (!s || b.topic.toLowerCase().includes(s)));
-    $("#bList").innerHTML = list.map((b) => `<button class="bank-card" data-id="${b.id}"><h3>${esc(b.topic)}</h3>
-      <div class="meta"><span class="tag">${esc(t(b.age.toLowerCase()))}</span><span class="tag">${esc(b.level)}</span><span>25 ${esc(t("questions"))}</span></div></button>`).join("") || `<div class="empty">—</div>`;
-  };
-  ["bSearch", "bAge", "bLevel"].forEach((id) => ($("#" + id).oninput = draw)); draw();
-  $("#bList").onclick = (e) => { const c = e.target.closest(".bank-card"); if (c) bankPreview(BANK.find((b) => b.id === c.dataset.id)); };
-}
-
-function bankPreview(entry) {
-  const quiz = buildBankQuiz(entry);
-  modal((box, close) => {
-    box.innerHTML = `<h2>${esc(entry.topic)}</h2><div class="meta" style="margin:-8px 0 16px"><span class="tag">${esc(t(entry.age.toLowerCase()))}</span><span class="tag">${esc(entry.level)}</span></div>
-      ${quiz.categories.map((c) => `<h3 style="margin:16px 0 6px">${esc(c.name)}</h3>${c.questions.map((q) => `<div class="qrow" style="cursor:default"><span class="pts">${q.points}</span><div class="qt"><div>${esc(q.prompt)} ${q.text ? `<i class="muted">${esc(q.text)}</i>` : ""}</div><div class="a">✓ ${esc(q.answer)}</div></div><span></span></div>`).join("")}`).join("")}
-      <div class="row" style="justify-content:flex-end;margin-top:20px;position:sticky;bottom:-24px;background:var(--surface);padding:12px 0">
-        ${isGuest() ? "" : `<button class="btn ghost" data-a="save">${esc(t("saveToMine"))}</button><button class="btn" data-a="edit">${esc(t("edit"))}</button>`}<button class="btn primary" data-a="live">📱 ${esc(NAMES.live)}</button><button class="btn gold" data-a="play">🏆 ${esc(NAMES.board)}</button></div>`;
-    box.onclick = (e) => {
-      const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
-      close();
-      if (a === "play") openSetup(quiz);
-      if (a === "live") openLive(quiz);
-      if (a === "save") { S.saveQuiz(quiz); toast(t("saved")); }
-      if (a === "edit") { S.saveQuiz(quiz); go("edit/" + quiz.id); }
-    };
-  }, { wide: true });
 }
 
 /* ---------------- create ---------------- */
@@ -254,7 +318,7 @@ function viewCreate() {
   app.querySelector(".choices").onclick = (e) => {
     const c = e.target.closest("[data-c]")?.dataset.c;
     if (c === "blank") { const q = S.blankQuiz(t("untitled")); S.saveQuiz(q); go("edit/" + q.id); }
-    if (c === "bank") go("bank");
+    if (c === "bank") go("quizzes/bank");
     if (c === "import") importFile();
     if (c === "ai") go("ai");
   };
@@ -263,15 +327,16 @@ function viewCreate() {
 /* ---------------- editor ---------------- */
 function viewEditor(id) {
   const stored = S.getQuiz(id);
-  if (!stored) return go("library");
+  if (!stored) return go("quizzes/mine");
   const quiz = S.clone(stored);
   editorDirty = false;
   const dirty = () => { editorDirty = true; $("#saveBtn").classList.add("gold"); };
   const save = () => { S.saveQuiz(quiz); editorDirty = false; $("#saveBtn").classList.remove("gold"); toast(t("savedOk")); };
 
   app.innerHTML = `<div class="shell">
+    <a class="back-link" href="#/quizzes/mine">← ${esc(t("navQuizzes"))}</a>
     <div class="row" style="margin-bottom:14px"><input class="ed-title" id="edTitle" value="${esc(quiz.title)}" style="flex:1;min-width:240px">
-      <button class="btn" id="saveBtn">💾 ${esc(t("save"))}</button><button class="btn gold" id="playBtn">▶ ${esc(t("play"))}</button><button class="btn ghost" id="expBtn">${esc(t("export"))}</button></div>
+      <button class="btn ghost" id="expBtn">⬇ ${esc(t("export"))}</button><button class="btn" id="saveBtn">💾 ${esc(t("save"))}</button><button class="btn gold" id="playBtn">▶ ${esc(t("play"))}</button></div>
     <div class="grid g4" style="margin-bottom:18px">
       <div class="field"><label>${esc(t("level"))}</label><select id="edLevel"><option value=""></option>${LEVELS.map((l) => `<option ${quiz.level === l ? "selected" : ""}>${l}</option>`).join("")}</select></div>
       <div class="field"><label>${esc(t("ageGroup"))}</label><select id="edAge"><option value=""></option>${AGES.map((a) => `<option value="${a}" ${quiz.age === a ? "selected" : ""}>${esc(t(a.toLowerCase()))}</option>`).join("")}</select></div>
@@ -424,7 +489,7 @@ function viewSettings() {
         <div class="field" style="margin-top:12px"><label>${esc(t("logo"))}</label><input type="file" accept="image/*" id="logoFile">${s.logo ? `<button class="btn sm ghost" id="rmLogo" style="align-self:flex-start">${esc(t("removeLogo"))}</button>` : ""}</div>
       </div>
       <div class="card"><h3 style="margin-top:0">🎨 ${esc(t("look"))}</h3>
-        <div class="theme-pick">${[["dark", "🌙", t("themeDark")], ["bright", "☀️", t("themeBright")]].map(([k, i, l]) => `<button class="theme-opt ${k} ${(s.theme || "dark") === k ? "on" : ""}" data-theme="${k}"><span class="sw"></span><b>${i} ${esc(l)}</b></button>`).join("")}</div>
+        <div class="theme-pick">${[["dark", "🌙", t("themeDark")], ["bright", "☀️", t("themeBright")]].map(([k, i, l]) => `<button class="theme-opt ${k} ${(s.theme || "bright") === k ? "on" : ""}" data-theme="${k}"><span class="sw"></span><b>${i} ${esc(l)}</b></button>`).join("")}</div>
         <p class="tiny muted" style="margin-bottom:0">${esc(t("themeHint"))}</p>
       </div>
       <div class="card"><h3 style="margin-top:0">👤 ${esc(t("account"))}</h3><div id="acctBox" class="muted">…</div></div>
@@ -516,7 +581,7 @@ function viewLogin() {
     </form>
     <p class="tiny muted">${esc(t("loginFirst"))} <a href="../">Activity Hub</a></p>`}
     <div class="guest-or"></div>
-    <a class="btn ghost" href="#/bank" style="width:100%;justify-content:center">▶ ${esc(t("guestPlay"))}</a>
+    <a class="btn ghost" href="#/quizzes/bank" style="width:100%;justify-content:center">▶ ${esc(t("guestPlay"))}</a>
   </div></div>`;
   $("#lgOut")?.addEventListener("click", async () => { await (await import("./cloud.js")).signOut(); authState = "signedOut"; viewLogin(); });
   const f = $("#lgForm"); if (!f) return;
