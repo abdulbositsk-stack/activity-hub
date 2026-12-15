@@ -262,6 +262,22 @@ function renderNoAccess() {
 }
 
 // ---------- katalog ----------
+// Ichki dasturlar: katalogda oddiy kartochka bo'lib, boshqa o'yinlar bilan yonma-yon turadi.
+// Yangi dastur qo'shish uchun shu ro'yxatga bitta qator qo'shing.
+const PROGRAMS = [
+  {
+    id: "arena",
+    program: true,
+    title: "Smart English Arena",
+    description: "Ingliz tili grammatikasi o'yinlari: proyektorda Smart Battle va telefonda Smart Quiz. 54 ta tayyor mavzu, AI generator, Excel hisobot.",
+    url: "battle-board/",
+    cover: "battle-board/img/cover.png",
+    category: "game",
+    subject: "Ingliz tili",
+    tags: ["grammatika", "jamoaviy", "AI"],
+  },
+];
+
 const filters = { q: "", cat: "", subject: "", grade: "", kind: "" };
 
 const arenaCard = (guest) => `
@@ -278,13 +294,27 @@ const arenaCard = (guest) => `
     </div>
   </section>`;
 
+function programTile(p) {
+  return `<a class="tile card program" href="${esc(p.url)}">
+    <div class="thumb c-${cat(p.category).id}"><img src="${esc(p.cover)}" alt=""></div>
+    <div class="tile-body">
+      <h3>${esc(p.title)}</h3>
+      <p class="muted small clamp">${esc(p.description)}</p>
+      <div class="meta">
+        <span class="tag kind">Dastur</span>
+        ${p.subject ? `<span class="tag">${esc(p.subject)}</span>` : ""}
+        ${(p.tags || []).slice(0, 3).map((t) => `<span class="tag soft">#${esc(t)}</span>`).join("")}
+      </div>
+    </div></a>`;
+}
+
 async function renderCatalog() {
-  const items = await api.listItems();
+  const items = [...PROGRAMS, ...(await api.listItems())];
   const uniq = (k) => [...new Set(items.map((i) => i[k]).filter(Boolean))].sort();
   const subjects = uniq("subject");
   const grades = uniq("grade");
 
-  $app.innerHTML = arenaCard(false) + `
+  $app.innerHTML = `
     <section class="toolbar">
       <input id="q" type="search" placeholder="Qidirish: nomi, tavsif, teg…" value="${esc(filters.q)}">
       <select id="f-subject"><option value="">Barcha fanlar</option>${subjects.map((s) => `<option ${s === filters.subject ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
@@ -306,12 +336,12 @@ async function renderCatalog() {
       (!filters.cat || i.category === filters.cat) &&
       (!filters.subject || i.subject === filters.subject) &&
       (!filters.grade || i.grade === filters.grade) &&
-      (!filters.kind || i.kind === filters.kind) &&
+      (!filters.kind || (!i.program && i.kind === filters.kind)) &&
       (!q || [i.title, i.description, i.subject, i.grade, ...(i.tags || [])].join(" ").toLowerCase().includes(q))
     );
     const grid = document.getElementById("grid");
-    if (!items.length) {
-      grid.innerHTML = `<div class="empty card pad"><h2>Hali hech narsa yo'q</h2><p class="muted">Birinchi o'yin yoki materialingizni qo'shing: Netlify/Vercel/Drive havolasi, HTML fayl, ZIP yoki PDF.</p><a class="btn primary" href="#/new">+ Qo'shish</a></div>`;
+    if (items.every((i) => i.program)) {
+      grid.innerHTML = list.map(programTile).join("") + `<div class="empty card pad"><h2>Hali hech narsa yo'q</h2><p class="muted">Birinchi o'yin yoki materialingizni qo'shing: Netlify/Vercel/Drive havolasi, HTML fayl, ZIP yoki PDF.</p><a class="btn primary" href="#/new">+ Qo'shish</a></div>`;
       return;
     }
     if (!list.length) {
@@ -319,6 +349,7 @@ async function renderCatalog() {
       return;
     }
     grid.innerHTML = list.map((i) => {
+      if (i.program) return programTile(i);
       return `<a class="tile card" href="#/item/${i.id}">
         ${thumbHtml(i)}
         <div class="tile-body">
