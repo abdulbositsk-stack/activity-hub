@@ -3,7 +3,7 @@ import { t, NAMES } from "./i18n.js";
 import * as S from "./store.js";
 import { shuffle } from "./bank.js";
 import { sfx, startMusic, stopMusic, toggleMusic, isMusicOn, duck, TRACKS, previewTrack, stopPreview } from "./audio.js";
-import { $, $$, esc, modal, confirmBox, exampleHtml, toast } from "./ui.js";
+import { $, $$, esc, modal, confirmBox, exampleHtml, toast, logoHtml } from "./ui.js";
 import { orderWords, scramble } from "./live-common.js";
 import { autoMedia, mediaHtml } from "./media.js";
 import * as BZ from "./buzzer.js";
@@ -146,7 +146,7 @@ function intro(done) {
 
 /* ================= board ================= */
 function topBar() {
-  return `<div class="game-top"><span class="brand-mark">${settings.logo ? `<img src="${esc(settings.logo)}" alt="">` : "SE"}</span><span class="title">${esc(g.quiz.title)}</span><span class="spacer"></span>
+  return `<div class="game-top"><span class="brand-mark ${settings.logo ? "" : "std"}">${logoHtml(settings.logo)}</span><span class="title">${esc(g.quiz.title)}</span><span class="spacer"></span>
     <button class="btn sm ghost" data-g="music" title="${esc(t("music"))}">${isMusicOn() ? "🔊" : "🔇"}</button>
     <button class="btn sm ghost" data-g="undo" ${undoStack.length ? "" : "disabled"}>↶ ${esc(t("undo"))}</button>
     <button class="btn sm ghost" data-g="fs">⛶ ${esc(t("fullscreen"))}</button>

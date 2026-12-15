@@ -2,7 +2,7 @@ import { t, setLang, getLang, NAMES } from "./i18n.js";
 import * as S from "./store.js";
 import { BANK, LEVELS, AGES, buildBankQuiz } from "./bank.js";
 import { configure as configureAudio, TRACKS, sfx } from "./audio.js";
-import { $, $$, esc, toast, modal, confirmBox, exampleHtml } from "./ui.js";
+import { $, $$, esc, toast, modal, confirmBox, exampleHtml, logoHtml } from "./ui.js";
 import { openSetup, resumeGame } from "./game.js";
 import { viewAi } from "./ai.js";
 import { openLive } from "./live.js";
@@ -22,7 +22,8 @@ function applySettings() {
   const name = settings.platformName || NAMES.platform;
   $("#brandName").textContent = name; document.title = name;
   $("#brandOrg").textContent = settings.orgName || "";
-  $("#brandMark").innerHTML = settings.logo ? `<img src="${esc(settings.logo)}" alt="">` : "SE";
+  $("#brandMark").innerHTML = logoHtml(settings.logo); $("#brandMark").classList.toggle("std", !settings.logo);
+  const dark = settings.theme === "dark"; const tb = $("#themeBtn"); if (tb) { tb.textContent = dark ? "☀️" : "🌙"; tb.title = dark ? t("themeBright") : t("themeDark"); }
   $$("#langSwitch button").forEach((b) => b.classList.toggle("on", b.dataset.lang === getLang()));
   drawSync();
 }
@@ -60,6 +61,7 @@ function renderNav(active) {
   $("#acctInit").textContent = isGuest() || !authEmail ? "👤" : authEmail[0].toUpperCase();
   $("#acctBtn").classList.toggle("guest", isGuest());
 }
+$("#themeBtn").addEventListener("click", () => { updateSettings({ theme: settings.theme === "dark" ? "bright" : "dark" }); if (location.hash.startsWith("#/settings")) route(); });
 $("#acctBtn").addEventListener("click", (e) => {
   e.stopPropagation();
   const items = [
@@ -569,7 +571,7 @@ function viewLogin() {
   if (authOk) return go("");
   const reason = loginReason; loginReason = "";
   app.innerHTML = `<div class="shell"><div class="login-card">
-    <div class="brand-mark big">${settings.logo ? `<img src="${esc(settings.logo)}" alt="">` : "SE"}</div>
+    <div class="brand-mark big ${settings.logo ? "" : "std"}">${logoHtml(settings.logo)}</div>
     <h1>${esc(settings.platformName || NAMES.platform)}</h1>
     ${authState === "notTeacher" ? `<p class="warn-box">⚠ ${esc(t("loginNotTeacher").replace("{email}", authEmail))}</p><button class="btn ghost" id="lgOut">${esc(t("loginOther"))}</button>`
     : `${reason ? `<p class="warn-box">🔒 ${esc(t("loginNeeded"))}</p>` : ""}<p class="muted">${esc(t("loginSub"))}</p>

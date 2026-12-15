@@ -2,7 +2,7 @@
 import { t, NAMES } from "./i18n.js";
 import * as S from "./store.js";
 import { sfx, startMusic, stopMusic, duck, toggleMusic, isMusicOn, TRACKS } from "./audio.js";
-import { $, $$, esc, toast, confirmBox, exampleHtml, modal } from "./ui.js";
+import { $, $$, esc, toast, confirmBox, exampleHtml, modal, logoHtml } from "./ui.js";
 import { TILES, TEAMS, channelName, scoreFor, checkTyped, orderWords, scramble, normText, badName, joinLink, joinShown } from "./live-common.js";
 import { settings, updateSettings } from "./main.js";
 import { downloadReport } from "./report.js";
@@ -145,7 +145,7 @@ function questionPayload() {
 
 /* ================= screens ================= */
 function shell(inner, cls = "") {
-  return `<div class="game live2 ${cls}"><div class="game-top"><span class="brand-mark">${settings.logo ? `<img src="${esc(settings.logo)}" alt="">` : "SE"}</span><span class="title">${esc(NAMES.live)} · ${esc(L.quiz.title)}</span><span class="spacer"></span>
+  return `<div class="game live2 ${cls}"><div class="game-top"><span class="brand-mark ${settings.logo ? "" : "std"}">${logoHtml(settings.logo)}</span><span class="title">${esc(NAMES.live)} · ${esc(L.quiz.title)}</span><span class="spacer"></span>
     ${L.phase !== "lobby" ? `<span class="tag pin-tag">PIN <b>${L.pin}</b></span>` : ""}<span class="tag">👥 <b id="lvPlayers">${L.players.size}</b></span>
     <button class="btn sm ghost" data-l="music" title="${esc(t("music"))}">${isMusicOn() ? "🔊" : "🔇"}</button><button class="btn sm ghost" data-l="fs" title="${esc(t("fullscreen"))}">⛶</button><button class="btn sm bad" data-l="end">${esc(t("endGame"))}</button></div>${inner}</div>`;
 }
