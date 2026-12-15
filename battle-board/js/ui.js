@@ -3,6 +3,9 @@ import { sfx } from "./audio.js";
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+// Brand logo for the corner: the teacher's own logo (Settings → Branding) or the built-in one.
+export const LOGO_URL = new URL("../img/logo.svg", import.meta.url).href;
+export const logoHtml = (custom) => custom ? `<img src="${esc(custom)}" alt="">` : `<img src="${LOGO_URL}" alt="Smart English Arena" class="std">`;
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 let toastTimer;

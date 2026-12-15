@@ -66,3 +66,4 @@ body{border-top:6px solid var(--team,transparent)}
 .buzz.late{background:#334155;font-size:24px}
 .buzz small{font:700 16px "Inter",sans-serif;opacity:.9}
 @keyframes pulseb{50%{box-shadow:0 16px 0 #7f1030,0 0 90px rgba(244,63,94,.8)}}
+.jlogo{width:64px;height:64px;margin:0 auto 6px;display:block;filter:drop-shadow(0 8px 20px rgba(79,70,229,.35))}

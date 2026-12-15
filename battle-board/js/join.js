@@ -48,14 +48,14 @@ function render(extra) {
   document.body.style.setProperty("--team", state.teams?.[state.myTeam]?.color || "transparent");
   const v = state.view;
   if (v === "pin") {
-    app.innerHTML = `<div class="center"><div class="logo">Smart <span>Quiz</span></div>
+    app.innerHTML = `<div class="center"><img class="jlogo" src="img/logo.svg" alt=""><div class="logo">Smart <span>Quiz</span></div>
       <input class="input" id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="${esc(T("pin"))}" value="${esc(me.pin)}">
       <button class="btn" id="go">${esc(T("enter"))}</button><div class="err">${esc(extra || "")}</div>${installHint()}</div>`;
     const go = () => { const p = document.getElementById("pin").value.replace(/\D/g, ""); if (p.length !== 6) return; me.pin = p; saveMe(); connect(); };
     document.getElementById("go").onclick = go; document.getElementById("pin").onkeydown = (e) => e.key === "Enter" && go();
     document.getElementById("pin").focus(); bindInstall();
   } else if (v === "name") {
-    app.innerHTML = `<div class="center"><div class="logo">Smart <span>Quiz</span></div><div class="muted">PIN ${esc(me.pin)}</div>
+    app.innerHTML = `<div class="center"><img class="jlogo" src="img/logo.svg" alt=""><div class="logo">Smart <span>Quiz</span></div><div class="muted">PIN ${esc(me.pin)}</div>
       <input class="input" id="nm" maxlength="20" autocomplete="off" placeholder="${esc(T("name"))}" value="${esc(me.name)}">
       <button class="btn" id="go">${esc(T("join"))}</button><div class="err" id="err">${esc(extra || "")}</div></div>`;
     const go = () => {
@@ -158,7 +158,7 @@ function tickLeft() {
 /* ---------- Smart Battle buzzer ---------- */
 function renderTeamPick() {
   const b = state.bteams; if (!b) { app.innerHTML = `<div class="center"><div class="spinner"></div><div class="muted">${esc(T("connecting"))}</div></div>`; return; }
-  app.innerHTML = `<div class="center"><div class="logo">Smart <span>Battle</span></div><div class="big" style="font-size:24px">${esc(T("pickTeam"))}</div>
+  app.innerHTML = `<div class="center"><img class="jlogo" src="img/logo.svg" alt=""><div class="logo">Smart <span>Battle</span></div><div class="big" style="font-size:24px">${esc(T("pickTeam"))}</div>
     <div class="team-pick">${b.teams.map((tm, i) => { const taken = b.taken[i] && b.taken[i] !== me.id; return `<button class="tp" data-t="${i}" ${taken ? "disabled" : ""}><span>${esc(tm.avatar)}</span><b>${esc(tm.name)}</b>${taken ? `<small>${esc(T("taken"))}</small>` : ""}</button>`; }).join("")}</div></div>`;
   app.querySelector(".team-pick").onclick = (e) => { const x = e.target.closest("[data-t]"); if (!x || x.disabled) return; me.team = +x.dataset.t; saveMe(); send("claim", { id: me.id, team: me.team }); state.view = "wait"; render(); };
 }
