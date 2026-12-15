@@ -157,6 +157,7 @@ function renderNav() {
     $nav.innerHTML = `
       <a class="btn primary" href="#/new">+ Qo'shish</a>
       <a class="btn ghost" href="battle-board/">🏆 Smart Arena</a>
+      ${videoBtn("hub", "▶ Qo'llanma")}
       ${tgLink()}
       ${user.isAdmin ? `<a class="btn ghost" href="#/teachers">Ustozlar</a>` : ""}
       <a class="btn ghost" href="#/backup">Zaxira</a>
@@ -188,6 +189,7 @@ function renderLogin() {
       <img class="login-logo" src="img/logo.png" alt="Activity Hub logotipi">
       <h1>Activity Hub</h1>
       <p class="muted">Ustozlar uchun o'yinlar, faoliyatlar va materiallar markazi.</p>
+      <p>${videoBtn("hub", "▶ Video qo'llanma")}</p>
       <form id="login-form">
         <label>Email<input id="email" type="email" name="email" required placeholder="ustoz@maktab.uz" autocomplete="email"></label>
         <label>Parol<input id="password" type="password" name="password" minlength="6" placeholder="kamida 6 ta belgi" autocomplete="current-password"></label>
@@ -261,6 +263,37 @@ function renderNoAccess() {
     </div>`;
 }
 
+// ---------- video qo'llanmalar ----------
+// Har bir dastur yoki sahifaning videosi: videos/<kalit>-uz.mp4 va videos/<kalit>-en.mp4
+const VIDEO_TITLES = { hub: "Activity Hub", arena: "Smart English Arena" };
+function openVideo(key, lang = "uz") {
+  document.getElementById("video-modal")?.remove();
+  const m = document.createElement("div");
+  m.id = "video-modal";
+  m.className = "vmodal";
+  m.innerHTML = `<div class="vbox card">
+    <div class="vhead"><b>▶ ${esc(VIDEO_TITLES[key] || "")} · Video qo'llanma</b>
+      <div class="vlang"><button data-l="uz">O'zbekcha</button><button data-l="en">English</button></div>
+      <button class="btn ghost small" data-close>✕</button></div>
+    <video controls autoplay playsinline></video></div>`;
+  document.body.appendChild(m);
+  const v = m.querySelector("video");
+  const set = (l) => { v.src = `videos/${key}-${l}.mp4`; v.play().catch(() => {}); m.querySelectorAll(".vlang button").forEach((b) => b.classList.toggle("on", b.dataset.l === l)); };
+  set(lang);
+  const close = () => { v.pause(); m.remove(); document.removeEventListener("keydown", esc_); };
+  const esc_ = (e) => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", esc_);
+  m.onclick = (e) => { if (e.target === m || e.target.closest("[data-close]")) close(); const b = e.target.closest(".vlang button"); if (b) set(b.dataset.l); };
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-video]");
+  if (!b) return;
+  e.preventDefault();
+  e.stopPropagation();
+  openVideo(b.dataset.video);
+}, true);
+const videoBtn = (key, label = "▶ Video") => `<button class="btn ghost" type="button" data-video="${key}">${label}</button>`;
+
 // ---------- katalog ----------
 // Ichki dasturlar: katalogda oddiy kartochka bo'lib, boshqa o'yinlar bilan yonma-yon turadi.
 // Yangi dastur qo'shish uchun shu ro'yxatga bitta qator qo'shing.
@@ -272,6 +305,7 @@ const PROGRAMS = [
     description: "Ingliz tili grammatikasi o'yinlari: proyektorda Smart Battle va telefonda Smart Quiz. 54 ta tayyor mavzu, AI generator, Excel hisobot.",
     url: "battle-board/",
     cover: "battle-board/img/cover.png",
+    video: "arena",
     category: "game",
     subject: "Ingliz tili",
     tags: ["grammatika", "jamoaviy", "AI"],
@@ -291,12 +325,13 @@ const arenaCard = (guest) => `
       ${guest ? `<a class="btn primary" href="battle-board/#/quizzes/bank">▶ Mehmon sifatida o'ynash</a>`
         : `<a class="btn primary" href="battle-board/">🏆 Arenani ochish</a><a class="btn" href="battle-board/#/ai">✨ AI bilan test</a>`}
       <a class="btn ghost" href="battle-board/#/help">❓ Qanday ishlaydi</a>
+      ${videoBtn("arena")}
     </div>
   </section>`;
 
 function programTile(p) {
   return `<a class="tile card program" href="${esc(p.url)}">
-    <div class="thumb c-${cat(p.category).id}"><img src="${esc(p.cover)}" alt=""></div>
+    <div class="thumb c-${cat(p.category).id}"><img src="${esc(p.cover)}" alt="">${p.video ? `<span class="tile-video" data-video="${esc(p.video)}">▶ Video</span>` : ""}</div>
     <div class="tile-body">
       <h3>${esc(p.title)}</h3>
       <p class="muted small clamp">${esc(p.description)}</p>
