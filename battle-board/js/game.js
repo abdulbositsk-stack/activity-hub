@@ -1,4 +1,4 @@
-// Smart Battle: team board game for the projector.
+// Battle Board: team board game for the projector.
 import { t, NAMES } from "./i18n.js";
 import * as S from "./store.js";
 import { shuffle } from "./bank.js";

@@ -1,4 +1,4 @@
-// Minimal service worker so phones can add Smart Quiz to the home screen.
+// Minimal service worker so phones can add Smart Race to the home screen.
 // Network first; the join page is cached only as an offline fallback.
 const CACHE = "smart-quiz-v1";
 self.addEventListener("install", () => self.skipWaiting());

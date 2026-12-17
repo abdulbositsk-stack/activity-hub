@@ -1,4 +1,4 @@
-// Student phone page for Smart Quiz (answer on the phone) and Smart Battle buzzer mode (one phone per team).
+// Student phone page for Smart Race (answer on the phone) and Battle Board buzzer mode (one phone per team).
 import { TILES, channelName, badName } from "./live-common.js";
 
 const TXT = {
@@ -8,7 +8,7 @@ const TXT = {
     end: "Game over", place: "You finished", thanks: "Well played!", kicked: "The teacher removed you from this game.", kickedName: "This name is not allowed. Join again with your real name.",
     lost: "Connection lost. Reconnecting…", playAgain: "Join another game", team: "Your team", teamRank: "Team place",
     getReady: "Get ready…", typeHere: "Type your answer", send: "Send", tapOrder: "Tap the words in the right order", clear: "Clear",
-    install: "Add Smart Quiz to your home screen to join faster next time.", installBtn: "Add", installIos: "Tap Share, then “Add to Home Screen”.",
+    install: "Add Smart Race to your home screen to join faster next time.", installBtn: "Add", installIos: "Tap Share, then “Add to Home Screen”.",
     pickTeam: "Choose your team", taken: "taken", buzz: "BUZZ!", buzzWait: "Wait for the question…", buzzFirst: "You were first!", buzzAnswer: "Say your answer now",
     buzzLate: "was first", buzzOut: "Your team already answered", captain: "Team captain", buzzLocked: "Buzzers locked" },
   uz: { pin: "O‘yin PIN kodi", name: "Ismingiz", enter: "Kirish", join: "Qo‘shilish", noGame: "Bu PIN bilan o‘yin topilmadi. Ekrandagi PIN kodni tekshiring.", needName: "Ismingizni yozing.",
@@ -17,7 +17,7 @@ const TXT = {
     end: "O‘yin tugadi", place: "Sizning o‘rningiz", thanks: "Barakalla!", kicked: "Ustoz sizni bu o‘yindan chiqardi.", kickedName: "Bu ismga ruxsat yo‘q. Haqiqiy ismingiz bilan qayta kiring.",
     lost: "Aloqa uzildi. Qayta ulanmoqda…", playAgain: "Boshqa o‘yinga qo‘shilish", team: "Jamoangiz", teamRank: "Jamoa o‘rni",
     getReady: "Tayyorlaning…", typeHere: "Javobingizni yozing", send: "Yuborish", tapOrder: "So‘zlarni to‘g‘ri tartibda bosing", clear: "Tozalash",
-    install: "Keyingi safar tezroq kirish uchun Smart Quiz’ni bosh ekranga qo‘shing.", installBtn: "Qo‘shish", installIos: "“Ulashish” → “Bosh ekranga qo‘shish” ni bosing.",
+    install: "Keyingi safar tezroq kirish uchun Smart Race’ni bosh ekranga qo‘shing.", installBtn: "Qo‘shish", installIos: "“Ulashish” → “Bosh ekranga qo‘shish” ni bosing.",
     pickTeam: "Jamoangizni tanlang", taken: "band", buzz: "BOS!", buzzWait: "Savolni kuting…", buzzFirst: "Siz birinchisiz!", buzzAnswer: "Javobni ayting",
     buzzLate: "birinchi bo‘ldi", buzzOut: "Jamoangiz allaqachon javob berdi", captain: "Jamoa sardori", buzzLocked: "Tugmalar yopiq" },
 };
@@ -48,14 +48,14 @@ function render(extra) {
   document.body.style.setProperty("--team", state.teams?.[state.myTeam]?.color || "transparent");
   const v = state.view;
   if (v === "pin") {
-    app.innerHTML = `<div class="center"><img class="jlogo" src="img/logo.svg" alt=""><div class="logo">Smart <span>Quiz</span></div>
+    app.innerHTML = `<div class="center"><img class="jlogo" src="img/mode-race.png" alt=""><div class="logo">Smart <span>Race</span></div>
       <input class="input" id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="${esc(T("pin"))}" value="${esc(me.pin)}">
       <button class="btn" id="go">${esc(T("enter"))}</button><div class="err">${esc(extra || "")}</div>${installHint()}</div>`;
     const go = () => { const p = document.getElementById("pin").value.replace(/\D/g, ""); if (p.length !== 6) return; me.pin = p; saveMe(); connect(); };
     document.getElementById("go").onclick = go; document.getElementById("pin").onkeydown = (e) => e.key === "Enter" && go();
     document.getElementById("pin").focus(); bindInstall();
   } else if (v === "name") {
-    app.innerHTML = `<div class="center"><img class="jlogo" src="img/logo.svg" alt=""><div class="logo">Smart <span>Quiz</span></div><div class="muted">PIN ${esc(me.pin)}</div>
+    app.innerHTML = `<div class="center"><img class="jlogo" src="img/mode-race.png" alt=""><div class="logo">Smart <span>Race</span></div><div class="muted">PIN ${esc(me.pin)}</div>
       <input class="input" id="nm" maxlength="20" autocomplete="off" placeholder="${esc(T("name"))}" value="${esc(me.name)}">
       <button class="btn" id="go">${esc(T("join"))}</button><div class="err" id="err">${esc(extra || "")}</div></div>`;
     const go = () => {
@@ -78,7 +78,7 @@ function render(extra) {
   else if (v === "buzzer") renderBuzzer();
 }
 
-/* ---------- Smart Quiz ---------- */
+/* ---------- Smart Race ---------- */
 function renderQuestion() {
   const q = state.q;
   if (q.ready) {
@@ -155,10 +155,10 @@ function tickLeft() {
   draw(); state.timer = setInterval(draw, 300);
 }
 
-/* ---------- Smart Battle buzzer ---------- */
+/* ---------- Battle Board buzzer ---------- */
 function renderTeamPick() {
   const b = state.bteams; if (!b) { app.innerHTML = `<div class="center"><div class="spinner"></div><div class="muted">${esc(T("connecting"))}</div></div>`; return; }
-  app.innerHTML = `<div class="center"><img class="jlogo" src="img/logo.svg" alt=""><div class="logo">Smart <span>Battle</span></div><div class="big" style="font-size:24px">${esc(T("pickTeam"))}</div>
+  app.innerHTML = `<div class="center"><img class="jlogo" src="img/mode-board.png" alt=""><div class="logo">Battle <span>Board</span></div><div class="big" style="font-size:24px">${esc(T("pickTeam"))}</div>
     <div class="team-pick">${b.teams.map((tm, i) => { const taken = b.taken[i] && b.taken[i] !== me.id; return `<button class="tp" data-t="${i}" ${taken ? "disabled" : ""}><span>${esc(tm.avatar)}</span><b>${esc(tm.name)}</b>${taken ? `<small>${esc(T("taken"))}</small>` : ""}</button>`; }).join("")}</div></div>`;
   app.querySelector(".team-pick").onclick = (e) => { const x = e.target.closest("[data-t]"); if (!x || x.disabled) return; me.team = +x.dataset.t; saveMe(); send("claim", { id: me.id, team: me.team }); state.view = "wait"; render(); };
 }
@@ -192,7 +192,7 @@ async function connect() {
       else if (me.name) trackMe(); else { state.view = "name"; render(); }
     }
   });
-  // Smart Quiz events
+  // Smart Race events
   ch.on("broadcast", { event: "lobby" }, () => { if (kind === "quiz" && (state.view === "wait" || state.view === "lobby")) { state.view = "lobby"; render(); } });
   ch.on("broadcast", { event: "teams" }, ({ payload }) => { state.teams = payload.teams; state.myTeam = payload.assign?.[me.id] ?? null; if (["lobby", "question", "reveal"].includes(state.view)) render(state.extra); });
   ch.on("broadcast", { event: "question" }, ({ payload }) => {
@@ -207,7 +207,7 @@ async function connect() {
   ch.on("broadcast", { event: "reveal" }, ({ payload }) => { clearInterval(state.timer); state.view = "reveal"; render(payload); });
   ch.on("broadcast", { event: "end" }, ({ payload }) => { clearInterval(state.timer); state.view = "end"; render(payload); sessionStorage.removeItem("sq.me"); });
   ch.on("broadcast", { event: "kick" }, ({ payload }) => { if (payload.id === me.id) { leave(); if (payload.reason === "name") { me.name = ""; saveMe(); } state.view = "kicked"; render(payload.reason); } });
-  // Smart Battle buzzer events
+  // Battle Board buzzer events
   ch.on("broadcast", { event: "bteams" }, ({ payload }) => {
     state.bteams = payload;
     if (me.team != null && payload.taken[me.team] === me.id) { if (state.view !== "buzzer") { state.view = "buzzer"; } render(); }

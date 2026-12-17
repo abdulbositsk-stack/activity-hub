@@ -1,4 +1,4 @@
-// Class report for a finished Smart Quiz game: Excel download.
+// Class report for a finished Smart Race game: Excel download.
 import { downloadXlsx } from "./xlsx.js";
 import { safeName } from "./store.js";
 

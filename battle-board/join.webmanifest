@@ -1,7 +1,7 @@
 {
-  "name": "Smart Quiz",
-  "short_name": "Smart Quiz",
-  "description": "Join a Smart Quiz or Smart Battle game with the PIN on the screen.",
+  "name": "Smart Race",
+  "short_name": "Smart Race",
+  "description": "Join a Smart Race or Battle Board game with the PIN on the screen.",
   "start_url": "join.html",
   "scope": "./",
   "display": "standalone",

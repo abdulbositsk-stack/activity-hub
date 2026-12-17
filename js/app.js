@@ -156,7 +156,7 @@ function renderNav() {
   } else {
     $nav.innerHTML = `
       <a class="btn primary" href="#/new">+ Qo'shish</a>
-      <a class="btn ghost" href="battle-board/">🏆 Smart Arena</a>
+      <a class="btn ghost" href="battle-board/">🏆 Grammarland</a>
       ${videoBtn("hub", "▶ Qo'llanma")}
       ${tgLink()}
       ${user.isAdmin ? `<a class="btn ghost" href="#/teachers">Ustozlar</a>` : ""}
@@ -265,7 +265,7 @@ function renderNoAccess() {
 
 // ---------- video qo'llanmalar ----------
 // Har bir dastur yoki sahifaning videosi: videos/<kalit>-uz.mp4 va videos/<kalit>-en.mp4
-const VIDEO_TITLES = { hub: "Activity Hub", arena: "Smart English Arena" };
+const VIDEO_TITLES = { hub: "Activity Hub", arena: "Grammarland" };
 function openVideo(key, lang = "uz") {
   document.getElementById("video-modal")?.remove();
   const m = document.createElement("div");
@@ -301,8 +301,8 @@ const PROGRAMS = [
   {
     id: "arena",
     program: true,
-    title: "Smart English Arena",
-    description: "Ingliz tili grammatikasi o'yinlari: proyektorda Smart Battle va telefonda Smart Quiz. 108 ta tayyor mavzu, AI generator, Excel hisobot.",
+    title: "Grammarland",
+    description: "Ingliz tili grammatikasi o'yinlari: proyektorda Battle Board va telefonda Smart Race. 108 ta tayyor mavzu, AI generator, Excel hisobot.",
     url: "battle-board/",
     cover: "battle-board/img/cover.png",
     video: "arena",
@@ -316,10 +316,10 @@ const filters = { q: "", cat: "", subject: "", grade: "", kind: "" };
 
 const arenaCard = (guest) => `
   <section class="arena-card">
-    <img class="arena-logo" src="battle-board/img/logo.svg" alt="">
+    <img class="arena-logo" src="battle-board/img/logo.png" alt="">
     <div class="arena-txt">
-      <h2>Smart English Arena</h2>
-      <p>Ingliz tili grammatikasi bo'yicha sinf o'yinlari: proyektorda jamoaviy <b>Smart Battle</b> va o'quvchilar telefonida <b>Smart Quiz</b>. 108 ta tayyor mavzu, AI generator, Excel hisobot.</p>
+      <h2>Grammarland</h2>
+      <p>Ingliz tili grammatikasi bo'yicha sinf o'yinlari: proyektorda jamoaviy <b>Battle Board</b> va o'quvchilar telefonida <b>Smart Race</b>. 108 ta tayyor mavzu, AI generator, Excel hisobot.</p>
     </div>
     <div class="arena-btns">
       ${guest ? `<a class="btn primary" href="battle-board/#/quizzes/bank">▶ Mehmon sifatida o'ynash</a>`

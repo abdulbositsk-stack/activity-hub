@@ -1,4 +1,4 @@
-// Smart Quiz host (projector) screen. Students join on phones with a PIN (Supabase Realtime).
+// Smart Race host (projector) screen. Students join on phones with a PIN (Supabase Realtime).
 import { t, NAMES } from "./i18n.js";
 import * as S from "./store.js";
 import { sfx, startMusic, stopMusic, duck, toggleMusic, isMusicOn, TRACKS } from "./audio.js";
