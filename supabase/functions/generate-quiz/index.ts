@@ -5,11 +5,17 @@
 // Deploy:  supabase functions deploy generate-quiz
 // Secret:  supabase secrets set GEMINI_API_KEY=...   (or Dashboard → Edge Functions → Secrets)
 // Optional secret GEMINI_MODEL to change the model.
+// Optional secret ANTHROPIC_API_KEY: if Gemini fails (limit or error), Claude writes the quiz instead.
+// Optional secret CLAUDE_MODEL (default claude-haiku-5-5, the cheapest).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.117.0";
+import Anthropic from "npm:@anthropic-ai/sdk";
 
 // Public (publishable) key, same as js/config.js; used only if the runtime does not provide one.
 const PUBLIC_KEY = "sb_publishable_5vx3eBcCC-B7smVIgIzGTg_9MYPY4zR";
-const MODELS = [Deno.env.get("GEMINI_MODEL"), "gemini-3.8-flash", "gemini-3.6-flash"].filter(Boolean) as string[];
+// Each model has its own free-tier limit, so on "limit" (429) we try the next one.
+// Unknown names are skipped (404), so the list can safely include future/old names.
+const MODELS = [...new Set([Deno.env.get("GEMINI_MODEL"), "gemini-3.8-flash", "gemini-3.6-flash", "gemini-flash-latest",
+  "gemini-3.8-flash-lite", "gemini-3.6-flash-lite", "gemini-flash-lite-latest"].filter(Boolean) as string[])];
 const CATEGORIES = ["Choose the Answer", "True or False", "Fill the Gap", "Word Order", "Fix the Mistake", "Use It"];
 const TYPES = ["mc", "tf", "type", "order", "open"];
 const LEVELS: Record<string, string> = {
@@ -40,7 +46,8 @@ Deno.serve(async (req) => {
   if (authErr || !isTeacher) return json({ error: "not_teacher" }, 401);
 
   const key = Deno.env.get("GEMINI_API_KEY");
-  if (!key) return json({ error: "no_key" }, 500);
+  const claudeKey = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!key && !claudeKey) return json({ error: "no_key" }, 500);
 
   // 2) Read and clean the request
   let body: Record<string, unknown>;
@@ -85,17 +92,17 @@ Return ONLY JSON in this exact shape:
 {"title": "short quiz title", "questions": [{"type": "${types.join("|")}", "category": "${CATEGORIES.join("|")}", "prompt": "...", "text": "...", "options": ["..."], "answer": "...", "accept": [], "explanation": "...", "difficulty": 1}]}`;
 
   // 3) Call Gemini (try the configured model, then fall back)
-  let lastErr = "";
-  for (const model of MODELS) {
+  let lastErr = "", limited = 0;
+  for (const model of key ? MODELS : []) {
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key! },
         body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.8 } }),
       });
       if (r.status === 404) { lastErr = `model ${model} not found`; continue; }
       const data = await r.json();
-      if (!r.ok) { lastErr = data?.error?.message ?? `HTTP ${r.status}`; if (r.status === 429) return json({ error: "rate_limit", detail: lastErr }, 429); continue; }
+      if (!r.ok) { lastErr = data?.error?.message ?? `HTTP ${r.status}`; if (r.status === 429) limited++; continue; }
       const text = (data?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
       const parsed = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ""));
       const questions = clean(parsed.questions ?? [], types);
@@ -103,6 +110,25 @@ Return ONLY JSON in this exact shape:
       return json({ title: String(parsed.title ?? topic).slice(0, 120), questions, model });
     } catch (e) { lastErr = String(e); }
   }
+  // 4) Backup: Claude (only if the ANTHROPIC_API_KEY secret is set)
+  if (claudeKey) {
+    const model = Deno.env.get("CLAUDE_MODEL") || "claude-haiku-5-5";
+    try {
+      const client = new Anthropic({ apiKey: claudeKey });
+      const msg = await client.messages.create({ model, max_tokens: 16000, messages: [{ role: "user", content: prompt }] });
+      if (msg.stop_reason === "refusal") throw new Error("refused");
+      const text = msg.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join("");
+      const m = text.match(/\{[\s\S]*\}/);
+      const parsed = JSON.parse(m ? m[0] : text);
+      const questions = clean(parsed.questions ?? [], types);
+      if (questions.length) return json({ title: String(parsed.title ?? topic).slice(0, 120), questions, model });
+      lastErr = "claude: empty result";
+    } catch (e) {
+      if (e instanceof Anthropic.RateLimitError) limited++;
+      lastErr = "claude: " + (e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : String(e));
+    }
+  }
+  if (limited) return json({ error: "rate_limit", detail: lastErr }, 429);
   return json({ error: "gemini_failed", detail: lastErr }, 502);
 });
 

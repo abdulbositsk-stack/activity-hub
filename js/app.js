@@ -302,7 +302,7 @@ const PROGRAMS = [
     id: "arena",
     program: true,
     title: "Smart English Arena",
-    description: "Ingliz tili grammatikasi o'yinlari: proyektorda Smart Battle va telefonda Smart Quiz. 54 ta tayyor mavzu, AI generator, Excel hisobot.",
+    description: "Ingliz tili grammatikasi o'yinlari: proyektorda Smart Battle va telefonda Smart Quiz. 108 ta tayyor mavzu, AI generator, Excel hisobot.",
     url: "battle-board/",
     cover: "battle-board/img/cover.png",
     video: "arena",
@@ -319,7 +319,7 @@ const arenaCard = (guest) => `
     <img class="arena-logo" src="battle-board/img/logo.svg" alt="">
     <div class="arena-txt">
       <h2>Smart English Arena</h2>
-      <p>Ingliz tili grammatikasi bo'yicha sinf o'yinlari: proyektorda jamoaviy <b>Smart Battle</b> va o'quvchilar telefonida <b>Smart Quiz</b>. 54 ta tayyor mavzu, AI generator, Excel hisobot.</p>
+      <p>Ingliz tili grammatikasi bo'yicha sinf o'yinlari: proyektorda jamoaviy <b>Smart Battle</b> va o'quvchilar telefonida <b>Smart Quiz</b>. 108 ta tayyor mavzu, AI generator, Excel hisobot.</p>
     </div>
     <div class="arena-btns">
       ${guest ? `<a class="btn primary" href="battle-board/#/quizzes/bank">▶ Mehmon sifatida o'ynash</a>`
