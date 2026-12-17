@@ -1,4 +1,4 @@
-// Shared by the host screen and the student phone page (Smart Quiz).
+// Shared by the host screen and the student phone page (Smart Race).
 // Answer tiles: own colours and shapes.
 export const TILES = [
   { color: "#0ea5a4", name: "hex", svg: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 21 7v10l-9 5-9-5V7z"/></svg>' },
@@ -41,7 +41,7 @@ export function badName(name) {
   return BAD.some((w) => n.includes(w)) || BAD_WORDS.some((w) => n.includes(" " + w + " ")) || /\b(teacher|ustoz|admin)\b/i.test(name);
 }
 
-// Team colours for Smart Quiz team mode.
+// Team colours for Smart Race team mode.
 export const TEAMS = [
   { name: "Red", color: "#ef4444", emoji: "🔴" },
   { name: "Blue", color: "#3b82f6", emoji: "🔵" },

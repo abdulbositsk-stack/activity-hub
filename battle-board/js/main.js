@@ -98,12 +98,17 @@ $("#langSwitch").addEventListener("click", (e) => { const l = e.target.dataset.l
 /* ---------------- home ---------------- */
 function viewHome() {
   const name = settings.platformName || NAMES.platform;
-  const words = name.split(" "), last = words.pop();
+  const words = name.split(" ");
+  let last = words.pop();
+  // One-word names like "Grammarland": colour the "land" part.
+  const m = !words.length && /^(.+?)(land)$/i.exec(last);
+  if (m) { words.push(m[1]); last = m[2]; }
   const saved = S.loadSession();
   app.innerHTML = `<div class="shell">
     <section class="hero">
       ${settings.orgName ? `<div class="org">${esc(settings.orgName)}</div>` : ""}
-      <h1>${esc(words.join(" "))} <span>${esc(last)}</span></h1>
+      ${settings.platformName ? "" : `<img class="hero-logo" src="img/logo.png" alt="">`}
+      <h1>${esc(words.join(" "))}${m ? "" : " "}<span>${esc(last)}</span></h1>
       <p class="tagline">${esc(t("tagline"))}</p>
       <p class="sub">${esc(t("heroSub"))}</p>
       ${saved ? `<div class="resume"><b>⚡ ${esc(t("resumeTitle"))}: ${esc(saved.quiz?.title || "")}</b><span class="sp"></span><button class="btn sm ghost" id="discardBtn">${esc(t("discard"))}</button><button class="btn sm gold" id="resumeBtn">${esc(t("resume"))}</button></div>` : ""}
@@ -111,9 +116,9 @@ function viewHome() {
     </section>
     <h2 class="sec-title">${esc(t("chooseMode"))}</h2>
     <div class="modes">
-      <div class="mode board"><div class="ico">🏆</div><h2>${esc(NAMES.board)}</h2><p>${esc(t("modeBoardDesc"))}</p>
+      <div class="mode board"><div class="ico img"><img src="img/mode-board.png" alt=""></div><h2>${esc(NAMES.board)}</h2><p>${esc(t("modeBoardDesc"))}</p>
         <div class="row"><button class="btn gold" data-start="battle">▶ ${esc(t("startBtn"))}</button><a class="btn ghost" href="#/quizzes/${isGuest() ? "bank" : "mine"}">📚 ${esc(t("navQuizzes"))}</a></div></div>
-      <div class="mode live"><div class="ico">📱</div><h2>${esc(NAMES.live)}</h2><p>${esc(t("modeLiveDesc"))}</p>
+      <div class="mode live"><div class="ico img"><img src="img/mode-race.png" alt=""></div><h2>${esc(NAMES.live)}</h2><p>${esc(t("modeLiveDesc"))}</p>
         <div class="row"><button class="btn primary" data-start="live">▶ ${esc(t("startBtn"))}</button><a class="btn ghost" href="#/${isGuest() ? "login" : "ai"}">✨ ${esc(t("aiNav"))}</a></div></div>
     </div>
     <a class="help-link" href="#/help">❓ ${esc(t("helpHome"))} →</a>
@@ -123,7 +128,7 @@ function viewHome() {
   $$("[data-start]").forEach((b) => (b.onclick = () => pickQuiz(b.dataset.start)));
 }
 
-// Pick a quiz, then start Smart Battle ("battle") or Smart Quiz ("live").
+// Pick a quiz, then start Battle Board ("battle") or Smart Race ("live").
 function pickQuiz(mode) {
   const start = (q) => (mode === "live" ? openLive(q) : openSetup(q));
   const mine = isGuest() ? [] : S.listQuizzes().filter((q) => (mode === "live" ? S.liveCount(q) : S.countQuestions(q))).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));

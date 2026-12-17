@@ -61,13 +61,13 @@ supabase/schema.sql   baza, ruxsatlar va fayl ombori
 ## Eslatma
 Yuklangan HTML o'yinlar sayt bilan bir domenda ishlaydi, shuning uchun faqat ishonchli ustozlarni ro'yxatga qo'shing.
 
-## Smart English Arena (`battle-board/`)
-Grammatika bellashuvlari: **Smart Battle** (jamoalar proyektorda ballar taxtasidan savol tanlaydi) va
-**Smart Quiz** (o'quvchilar telefonda `<sayt>/join` manziliga kirib PIN yozadi yoki QR kodni skanerlaydi; Supabase Realtime orqali ishlaydi). Manzil: `<sayt>/battle-board/`.
+## Grammarland (`battle-board/`)
+Grammatika bellashuvlari: **Battle Board** (jamoalar proyektorda ballar taxtasidan savol tanlaydi) va
+**Smart Race** (o'quvchilar telefonda `<sayt>/join` manziliga kirib PIN yozadi yoki QR kodni skanerlaydi; Supabase Realtime orqali ishlaydi). Manzil: `<sayt>/battle-board/`.
 - Ustozlar bir marta Activity Hub akkaunti bilan kiradi; testlar akkauntga saqlanadi (`arena_quizzes`, `arena_history`).
 - AI bilan yaratilgan testlar avtomatik **Teachers' Library** (`arena_shared`) ga chiqadi; muallif "Unshare" bilan olib tashlay oladi.
-- CEFR A1–C1 darajalari, Smart Battle taxta o'lchami (3–6 kategoriya × 3–5 savol), telefon "buzzer" rejimi (har jamoaga bitta telefon).
-- Smart Quiz: yakka yoki jamoa rejimi (avtomatik bo'linadi), yozib javob berish va so'z tartibi savollari, Excel hisobot.
+- CEFR A1–C1 darajalari, Battle Board taxta o'lchami (3–6 kategoriya × 3–5 savol), telefon "buzzer" rejimi (har jamoaga bitta telefon).
+- Smart Race: yakka yoki jamoa rejimi (avtomatik bo'linadi), yozib javob berish va so'z tartibi savollari, Excel hisobot.
 - Savollarga mavzuga mos GIF/rasm (`media-search` funksiyasi: GIPHY kaliti bo'lsa GIF, bo'lmasa Openverse rasmlari).
 - Sozlamalar → Look: qorong'i yoki yorug' mavzu. Qisqa manzilni `battle-board/js/live-common.js` dagi `SHORT_JOIN` bilan o'zgartirish mumkin.
 - Ma'lumotlar bazasi: `supabase/schema.sql` 7- va 8-bo'limlar.
@@ -79,7 +79,7 @@ Gemini kaliti faqat serverda (Supabase Edge Function) saqlanadi, saytda ko'rinma
    `supabase/functions/generate-quiz/index.ts` faylidagi kodni to'liq joylang → **Deploy**.
 3. Supabase → **Edge Functions** → **Secrets** → **Add new secret**: Name `GEMINI_API_KEY`, Value — kalitingiz → **Save**.
    (Ixtiyoriy: `GEMINI_MODEL` — boshqa modelni tanlash uchun.)
-4. Saytda Activity Hub'ga kiring → 🏆 Smart Arena → **AI Generator**.
+4. Saytda Activity Hub'ga kiring → 🏆 Grammarland → **AI Generator**.
 
 ### Savol rasmlari (GIF)
 1. `supabase/functions/media-search/index.ts` ni xuddi shunday `media-search` nomi bilan joylang ("Verify JWT" o'chiq).

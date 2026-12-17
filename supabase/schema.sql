@@ -81,7 +81,7 @@ insert into public.teachers (email, is_admin)
 values ('sizning-emailingiz@gmail.com', true)
 on conflict (email) do update set is_admin = true;
 
--- 7) Smart English Arena: quizzes and game history saved to the teacher's account
+-- 7) Grammarland: quizzes and game history saved to the teacher's account
 create table if not exists public.arena_quizzes (
   owner uuid not null default auth.uid() references auth.users(id) on delete cascade,
   id text not null,
@@ -107,7 +107,7 @@ drop policy if exists "own arena history" on public.arena_history;
 create policy "own arena history" on public.arena_history for all
   using (owner = auth.uid() and public.is_teacher()) with check (owner = auth.uid() and public.is_teacher());
 
--- 8) Smart English Arena: Teachers' Library (quizzes shared with all teachers)
+-- 8) Grammarland: Teachers' Library (quizzes shared with all teachers)
 create table if not exists public.arena_shared (
   id text primary key,
   owner uuid not null default auth.uid() references auth.users(id) on delete cascade,

@@ -1,4 +1,4 @@
-// Smart Battle buzzer mode: one phone per team buzzes in (Supabase Realtime, same join page as Smart Quiz).
+// Battle Board buzzer mode: one phone per team buzzes in (Supabase Realtime, same join page as Smart Race).
 import { channelName, joinLink, joinShown } from "./live-common.js";
 import { sfx } from "./audio.js";
 
