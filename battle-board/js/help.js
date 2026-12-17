@@ -45,7 +45,7 @@ const EN = {
     ]],
     ["📚", "Quizzes page", [
       "<b>My quizzes</b>: quizzes you saved or made. They are saved to your account, so you see them on any computer.",
-      "<b>Grammar Library</b>: 54 ready topics from A1 to C1. Press ⋯ → <b>Save to My Quizzes</b> to change one.",
+      "<b>Grammar Library</b>: 108 ready topics from A1 to C1. Press ⋯ → <b>Save to My Quizzes</b> to change one.",
       "<b>Teachers' Library</b>: quizzes shared by all teachers. Press ⋯ → <b>Copy to My Quizzes</b> to keep one.",
       "Every card has the same buttons: 🏆 Smart Battle, 📱 Smart Quiz and ⋯ (Edit, Share, Duplicate, Export, Delete).",
     ]],
@@ -113,7 +113,7 @@ const UZ = {
     ]],
     ["📚", "Testlar sahifasi", [
       "<b>Mening testlarim</b>: siz saqlagan yoki tuzgan testlar. Ular akkauntingizga saqlanadi, istalgan kompyuterda ko‘rinadi.",
-      "<b>Grammatika kutubxonasi</b>: A1 dan C1 gacha 54 ta tayyor mavzu. O‘zgartirish uchun ⋯ → <b>Mening testlarimga saqlash</b>.",
+      "<b>Grammatika kutubxonasi</b>: A1 dan C1 gacha 108 ta tayyor mavzu. O‘zgartirish uchun ⋯ → <b>Mening testlarimga saqlash</b>.",
       "<b>Ustozlar kutubxonasi</b>: barcha ustozlar ulashgan testlar. O‘zingizda saqlash uchun ⋯ → <b>Mening testlarimga nusxalash</b>.",
       "Har kartada bir xil tugmalar: 🏆 Smart Battle, 📱 Smart Quiz va ⋯ (Tahrirlash, Ulashish, Nusxa, Eksport, O‘chirish).",
     ]],
