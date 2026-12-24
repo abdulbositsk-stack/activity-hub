@@ -19,7 +19,7 @@ function applySettings() {
   configureAudio(settings);
   document.body.classList.toggle("reduce-motion", !!settings.reduceMotion);
   document.documentElement.classList.toggle("theme-bright", settings.theme !== "dark");
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", settings.theme !== "dark" ? "#f6f7fb" : "#0a0f1f");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", settings.theme !== "dark" ? "#f6f7fb" : "#0b1220");
   const name = settings.platformName || NAMES.platform;
   $("#brandName").textContent = name; document.title = name;
   $("#brandOrg").textContent = settings.orgName || "";

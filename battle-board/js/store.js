@@ -138,7 +138,7 @@ export const clearDeleted = (ids) => write(K.deleted, deletedIds().filter((x) =>
 /* ---------- settings ---------- */
 const DEFAULT_SETTINGS = {
   lang: "en", platformName: "", orgName: "", logo: "", fx: true, fxVolume: 0.8, musicVolume: 0.5, music: "arenaRush",
-  reduceMotion: false, confetti: true, teamCount: 3, minus: true, steal: true, specials: 2, intro: true, timer: 30,
+  reduceMotion: false, confetti: true, teamCount: 3, minus: true, steal: true, specials: 3, wheelNames: [], intro: true, timer: 30,
 };
 export function loadSettings() { return { ...DEFAULT_SETTINGS, ...read(K.settings, {}) }; }
 export function saveSettings(s) { write(K.settings, s); }

@@ -331,7 +331,7 @@ function finish() {
     ${ts ? `<div class="rest">${r.slice(0, 5).map((p, k) => `<div><span>${k + 1}. ${L.teams[p.team].emoji} ${esc(p.name)}</span><b>${p.score}</b></div>`).join("")}</div>`
       : `<div class="rest">${r.slice(3, 10).map((p, k) => `<div><span>${k + 4}. ${esc(p.name)}</span><b>${p.score}</b></div>`).join("")}</div>`}
     <div class="row" style="justify-content:center;margin-top:20px">${L.log.length ? `<button class="btn primary lg" data-l="report">📊 ${esc(t("lvReport"))}</button>` : ""}<button class="btn ghost lg" data-l="close">${esc(t("toHome"))}</button></div></div>`);
-  sfx("winner");
+  sfx("drumroll"); setTimeout(() => sfx("winner"), 1450);
   if (settings.confetti) { confetti(160); setTimeout(() => confetti(120), 1400); }
 }
 async function close(force) {

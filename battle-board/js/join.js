@@ -1,5 +1,6 @@
 // Student phone page for Smart Race (answer on the phone) and Battle Board buzzer mode (one phone per team).
 import { TILES, channelName, badName } from "./live-common.js";
+import { sfx } from "./audio.js";
 
 const TXT = {
   en: { pin: "Game PIN", name: "Your name", enter: "Enter", join: "Join", noGame: "No game found with this PIN. Check the PIN on the screen.", needName: "Type your name.",
@@ -29,6 +30,13 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const gapHtml = (s) => esc(s).replace(/_{2,}/g, '<span class="gap">&nbsp;</span>');
 let touched = false; addEventListener("pointerdown", () => (touched = true), { once: true });
 const vibrate = (ms) => { if (touched) try { navigator.vibrate?.(ms); } catch {} };
+// Sounds on the phone (on by default, 🔊 button to mute).
+let soundOn = true; try { soundOn = localStorage.getItem("sq.sound") !== "0"; } catch {}
+const snd = (name) => { if (soundOn && touched) sfx(name); };
+const sndBtn = document.createElement("button"); sndBtn.className = "snd-btn"; sndBtn.type = "button";
+const drawSnd = () => { sndBtn.textContent = soundOn ? "🔊" : "🔇"; sndBtn.title = soundOn ? "Sound on" : "Sound off"; };
+sndBtn.onclick = () => { soundOn = !soundOn; try { localStorage.setItem("sq.sound", soundOn ? "1" : "0"); } catch {} drawSnd(); if (soundOn) { touched = true; snd("click"); } };
+drawSnd(); document.body.appendChild(sndBtn);
 
 // Identity survives a refresh (same game).
 const me = JSON.parse(sessionStorage.getItem("sq.me") || "null") || { id: "p" + Math.random().toString(36).slice(2, 10), name: "", pin: "", team: null };
@@ -97,14 +105,14 @@ function renderQuestion() {
     app.innerHTML = head + `<div class="tiles n${q.options.length}">${q.options.map((o, i) => `<button class="tile" style="--c:${TILES[i].color}" data-i="${i}">${TILES[i].svg}<span>${esc(o)}</span></button>`).join("")}</div>`;
     app.querySelector(".tiles").onclick = (e) => {
       const b = e.target.closest("[data-i]"); if (!b || state.answered != null) return;
-      state.answered = +b.dataset.i; vibrate(30);
+      state.answered = +b.dataset.i; vibrate(30); snd("sent");
       send("answer", { id: me.id, idx: q.idx, choice: state.answered }); render();
     };
   } else if (q.type === "type") {
     app.innerHTML = head + `<div class="type-box"><input class="input" id="ans" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(T("typeHere"))}" value="${esc(state.typed)}"><button class="btn" id="send">${esc(T("send"))}</button></div>`;
     const inp = document.getElementById("ans");
     inp.oninput = () => (state.typed = inp.value);
-    const go = () => { const v = inp.value.trim(); if (!v || state.answered != null) return; state.answered = v; vibrate(30); send("answer", { id: me.id, idx: q.idx, text: v }); render(); };
+    const go = () => { const v = inp.value.trim(); if (!v || state.answered != null) return; state.answered = v; vibrate(30); snd("sent"); send("answer", { id: me.id, idx: q.idx, text: v }); render(); };
     document.getElementById("send").onclick = go; inp.onkeydown = (e) => e.key === "Enter" && go();
     inp.focus();
   } else if (q.type === "order") {
@@ -119,7 +127,7 @@ function renderQuestion() {
       if (b) { state.picked.splice(+b.dataset.back, 1); render(); }
       if (e.target.id === "clr") { state.picked = []; render(); }
       if (e.target.id === "send" && state.picked.length === q.words.length && state.answered == null) {
-        state.answered = state.picked.map((i) => q.words[i]).join(" "); vibrate(30);
+        state.answered = state.picked.map((i) => q.words[i]).join(" "); vibrate(30); snd("sent");
         send("answer", { id: me.id, idx: q.idx, order: state.picked }); render();
       }
     };
@@ -129,7 +137,7 @@ function renderQuestion() {
 function renderReveal(r) {
   const mine = r.results?.[me.id];
   const cls = !mine?.answered ? "none" : mine.ok ? "ok" : "bad";
-  if (mine?.ok) vibrate([40, 60, 40]); else vibrate(200);
+  if (mine?.ok) { vibrate([40, 60, 40]); snd("correct"); } else { vibrate(200); snd(mine?.answered ? "wrong" : "timeUp"); }
   const myTeam = r.teams?.find((x) => x.i === state.myTeam);
   app.innerHTML = `<div class="center">${teamBadge()}<div class="res ${cls}"><div class="big">${esc(!mine?.answered ? T("noAnswer") : mine.ok ? T("correct") : T("wrong"))}</div>
     ${mine?.ok ? `<div class="pill" style="margin-top:12px">+${mine.gained}${mine.streak >= 2 ? ` · 🔥 ${mine.streak} ${esc(T("streak"))}` : ""}</div>` : ""}</div>
@@ -173,7 +181,7 @@ function renderBuzzer() {
   else if (z.open) { label = T("buzz"); cls = "armed"; }
   app.innerHTML = `<div class="center buzz-wrap"><div class="team-badge" style="--c:var(--gold)">${esc(tm?.avatar || "")} ${esc(T("captain"))}: <b>${esc(tm?.name || "")}</b></div>
     <button class="buzz ${cls}" id="bz" ${z.open && !out && z.first == null ? "" : "disabled"}><span>${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ""}</button></div>`;
-  document.getElementById("bz").onclick = () => { if (!z.open || z.first != null || out) return; vibrate(60); send("buzz", { id: me.id, team: me.team, key: z.key, at: Date.now() }); z.open = false; renderBuzzer(); };
+  document.getElementById("bz").onclick = () => { if (!z.open || z.first != null || out) return; vibrate(60); snd("buzz"); send("buzz", { id: me.id, team: me.team, key: z.key, at: Date.now() }); z.open = false; renderBuzzer(); };
 }
 
 /* ---------- connection ---------- */
@@ -198,14 +206,14 @@ async function connect() {
   ch.on("broadcast", { event: "question" }, ({ payload }) => {
     if (state.q?.idx !== payload.idx) { state.answered = null; state.typed = ""; state.picked = []; }
     const opened = state.q?.idx === payload.idx && state.q?.ready && !payload.ready;
-    if (state.q?.idx !== payload.idx || opened) vibrate(20);
+    if (state.q?.idx !== payload.idx || opened) { vibrate(20); snd(opened ? "go" : "whoosh"); }
     state.q = payload; state.view = "question";
     // Same open question sent again (e.g. +10s): keep what the student is doing, just fix the timer.
     if (!opened && !payload.ready && document.getElementById("left")) return tickLeft();
     render();
   });
   ch.on("broadcast", { event: "reveal" }, ({ payload }) => { clearInterval(state.timer); state.view = "reveal"; render(payload); });
-  ch.on("broadcast", { event: "end" }, ({ payload }) => { clearInterval(state.timer); state.view = "end"; render(payload); sessionStorage.removeItem("sq.me"); });
+  ch.on("broadcast", { event: "end" }, ({ payload }) => { clearInterval(state.timer); state.view = "end"; render(payload); snd(payload?.results?.[me.id]?.rank === 1 ? "winner" : "leader"); sessionStorage.removeItem("sq.me"); });
   ch.on("broadcast", { event: "kick" }, ({ payload }) => { if (payload.id === me.id) { leave(); if (payload.reason === "name") { me.name = ""; saveMe(); } state.view = "kicked"; render(payload.reason); } });
   // Battle Board buzzer events
   ch.on("broadcast", { event: "bteams" }, ({ payload }) => {
@@ -216,8 +224,8 @@ async function connect() {
   });
   ch.on("broadcast", { event: "bstate" }, ({ payload }) => {
     const prev = state.buzz; state.buzz = payload;
-    if (payload.open && !prev?.open && payload.first == null) vibrate(25);
-    if (payload.first === me.team && prev?.first !== me.team) vibrate([80, 40, 80]);
+    if (payload.open && !prev?.open && payload.first == null) { vibrate(25); snd("tickHi"); }
+    if (payload.first === me.team && prev?.first !== me.team) { vibrate([80, 40, 80]); snd("correct"); }
     if (state.view === "buzzer") renderBuzzer();
   });
   ch.on("broadcast", { event: "bend" }, () => { state.view = "end"; render({ results: {}, total: 0 }); sessionStorage.removeItem("sq.me"); });
