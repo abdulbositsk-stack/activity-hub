@@ -1,7 +1,7 @@
 // Smart Race host (projector) screen. Students join on phones with a PIN (Supabase Realtime).
 import { t, NAMES } from "./i18n.js";
 import * as S from "./store.js";
-import { sfx, startMusic, stopMusic, duck, toggleMusic, isMusicOn, TRACKS } from "./audio.js";
+import { sfx, playFanfare, stopFanfare, startMusic, stopMusic, duck, toggleMusic, isMusicOn, TRACKS } from "./audio.js";
 import { $, $$, esc, toast, confirmBox, exampleHtml, modal, logoHtml } from "./ui.js";
 import { TILES, TEAMS, channelName, scoreFor, checkTyped, orderWords, scramble, normText, badName, joinLink, joinShown } from "./live-common.js";
 import { settings, updateSettings } from "./main.js";
@@ -331,7 +331,7 @@ function finish() {
     ${ts ? `<div class="rest">${r.slice(0, 5).map((p, k) => `<div><span>${k + 1}. ${L.teams[p.team].emoji} ${esc(p.name)}</span><b>${p.score}</b></div>`).join("")}</div>`
       : `<div class="rest">${r.slice(3, 10).map((p, k) => `<div><span>${k + 4}. ${esc(p.name)}</span><b>${p.score}</b></div>`).join("")}</div>`}
     <div class="row" style="justify-content:center;margin-top:20px">${L.log.length ? `<button class="btn primary lg" data-l="report">📊 ${esc(t("lvReport"))}</button>` : ""}<button class="btn ghost lg" data-l="close">${esc(t("toHome"))}</button></div></div>`);
-  sfx("drumroll"); setTimeout(() => sfx("winner"), 1450);
+  sfx("drumroll"); setTimeout(() => { sfx("winner"); if (settings.musicVolume > 0) setTimeout(playFanfare, 1800); }, 1450);
   if (settings.confetti) { confetti(160); setTimeout(() => confetti(120), 1400); }
 }
 async function close(force) {
@@ -340,7 +340,7 @@ async function close(force) {
     if (!(await confirmBox(t("confirmEnd"), { okText: t("endGame"), danger: true }))) return;
     if (L.phase !== "lobby") { finish(); return; }
   }
-  clearInterval(L.timer); clearTimeout(L.readyT); stopMusic(); duck(false);
+  clearInterval(L.timer); clearTimeout(L.readyT); stopMusic(); stopFanfare(); duck(false);
   if (L.phase === "lobby") send("end", { podium: [], results: {}, total: 0 });
   try { await L.ch.untrack(); L.client.removeChannel(L.ch); } catch {}
   L = null; $("#confetti")?.remove();

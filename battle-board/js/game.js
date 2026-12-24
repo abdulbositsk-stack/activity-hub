@@ -2,7 +2,7 @@
 import { t, NAMES } from "./i18n.js";
 import * as S from "./store.js";
 import { shuffle } from "./bank.js";
-import { sfx, startMusic, stopMusic, toggleMusic, isMusicOn, duck, TRACKS, previewTrack, stopPreview } from "./audio.js";
+import { sfx, playFanfare, stopFanfare, startMusic, stopMusic, toggleMusic, isMusicOn, duck, TRACKS, previewTrack, stopPreview } from "./audio.js";
 import { $, $$, esc, modal, confirmBox, exampleHtml, toast, logoHtml } from "./ui.js";
 import { orderWords, scramble } from "./live-common.js";
 import { autoMedia, mediaHtml } from "./media.js";
@@ -124,7 +124,7 @@ function enterGame() {
   $("#app").classList.add("hidden"); root().classList.remove("hidden");
 }
 function leaveGame() {
-  stopTimer(); stopMusic(); duck(false); BZ.stopBuzzers();
+  stopTimer(); stopMusic(); stopFanfare(); duck(false); BZ.stopBuzzers();
   document.body.classList.remove("in-game");
   root().classList.add("hidden"); root().innerHTML = ""; $("#app").classList.remove("hidden");
   if (document.fullscreenElement) document.exitFullscreen?.();
@@ -344,7 +344,7 @@ function finish() {
     <div class="rest">${ranked.slice(3).map((r, k) => `<div><span>${k + 4}. ${esc(r.avatar + " " + r.name)}</span><b>${r.score}</b></div>`).join("")}</div>
     <div class="row" style="justify-content:center;margin-top:22px"><button class="btn gold lg" data-w="again">↻ ${esc(t("playAgain"))}</button><button class="btn ghost lg" data-w="home">${esc(t("toHome"))}</button></div></div>`;
   document.body.appendChild(ov);
-  sfx("drumroll"); setTimeout(() => sfx("winner"), 1450); if (settings.confetti) { confetti(160); setTimeout(() => confetti(120), 1400); }
+  sfx("drumroll"); setTimeout(() => { sfx("winner"); if (settings.musicVolume > 0) setTimeout(playFanfare, 1800); }, 1450); if (settings.confetti) { confetti(160); setTimeout(() => confetti(120), 1400); }
   const quiz = g.quiz;
   ov.onclick = (e) => {
     const w = e.target.closest("[data-w]")?.dataset.w; if (!w) return;
