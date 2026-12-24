@@ -17,7 +17,8 @@ const EN = {
     ["⚙️", "Battle Board settings", [
       "<b>Number of teams</b>: 2 to 6 teams. Type team names and pick an animal for each.",
       "<b>Question timer</b>: seconds each team has to answer.",
-      "<b>Special cards</b>: hidden surprise squares. <b>×2</b> doubles the points; <b>?</b> (mystery) gives a random number of points.",
+      "<b>Special cards</b>: hidden surprise squares. <b>×2</b> doubles the points; <b>?</b> gives secret random points; <b>🎡</b> spin the wheel to set the points; <b>🎁</b> free bonus points with no question; <b>🦹</b> steal card: a correct answer takes the points from the leading team.",
+      "<b>🎡 Wheel</b> button (top bar): spin to choose which team goes next, or type your students' names and spin to pick who answers.",
       "<b>Scoring</b>: choose if a wrong answer takes points away or not.",
       "<b>Steal chance</b>: after a wrong answer, another team may try to answer and win the points.",
       "<b>How teams answer</b>: the teacher judges aloud, or each team uses one phone as a buzzer (the fastest team answers first).",
@@ -85,7 +86,8 @@ const UZ = {
     ["⚙️", "Battle Board sozlamalari", [
       "<b>Jamoalar soni</b>: 2 dan 6 gacha. Jamoa nomini yozing va hayvon belgisini tanlang.",
       "<b>Savol taymeri</b>: jamoaga javob uchun beriladigan soniyalar.",
-      "<b>Maxsus kartalar</b>: yashirin sovg‘a kataklar. <b>×2</b> ballni ikki baravar qiladi; <b>?</b> (sirli) tasodifiy ball beradi.",
+      "<b>Maxsus kartalar</b>: yashirin sovg‘a kataklar. <b>×2</b> ballni ikki baravar qiladi; <b>?</b> yashirin tasodifiy ball; <b>🎡</b> g‘ildirak aylantirib ball tanlanadi; <b>🎁</b> savolsiz tekin bonus; <b>🦹</b> o‘g‘irlash: to‘g‘ri javob ballni yetakchi jamoadan olib beradi.",
+      "Yuqoridagi <b>🎡 G‘ildirak</b> tugmasi: keyingi jamoani tanlash uchun aylantiring yoki o‘quvchilar ismini yozib, kim javob berishini tanlang.",
       "<b>Ball hisobi</b>: noto‘g‘ri javob ball olib qo‘yadimi yoki yo‘qmi.",
       "<b>Javobni tortib olish</b>: noto‘g‘ri javobdan keyin boshqa jamoa javob berib, ballni yutib olishi mumkin.",
       "<b>Jamoalar qanday javob beradi</b>: ustoz og‘zaki baholaydi yoki har jamoa bitta telefonni tugma sifatida ishlatadi (eng tez jamoa birinchi javob beradi).",

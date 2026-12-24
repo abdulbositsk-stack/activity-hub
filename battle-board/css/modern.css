@@ -4,7 +4,7 @@
 /* ---- Bright (default) palette ---- */
 html.theme-bright{
   --bg:#f6f7fb; --bg2:#ffffff; --surface:#ffffff; --surface2:#f1f3f9; --line:#e4e7f0; --line2:#d3d8e6;
-  --text:#14182b; --muted:#5b6380; --dim:#8b92ab; --brand:#4f46e5; --brand2:#6d5cf6; --info:#4f46e5;
+  --text:#14182b; --muted:#5b6380; --dim:#8b92ab; --brand:#0f766e; --brand2:#0d9488; --info:#0f766e;
   --field:#ffffff; --field2:#f7f8fc; --label:#2f3654; --exText:#1f2550;
   --topbar:rgba(255,255,255,.9); --shadow:0 12px 32px rgba(20,24,43,.08);
   --pageBg:#f6f7fb;
@@ -17,7 +17,7 @@ html.theme-bright body{background:var(--pageBg)}
 .nav a{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;font-size:14.5px;border-radius:10px}
 .nav a .ni{font-size:15px;line-height:1}
 .nav a.active{background:var(--surface2);color:var(--text);box-shadow:inset 0 -2px 0 var(--brand)}
-html.theme-bright .nav a.active{background:#eef0ff;color:#3730a3}
+html.theme-bright .nav a.active{background:#e6f7f5;color:#115e59}
 @media (max-width:1500px){.nav a{padding:9px 14px;font-size:14.5px}}
 .top-right{margin-left:auto;display:flex;align-items:center;gap:10px}
 .acct-btn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line2);background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-weight:800;font-size:15px;display:grid;place-items:center}
@@ -44,7 +44,7 @@ html.theme-bright .nav a.active{background:#eef0ff;color:#3730a3}
 .sp{flex:1}
 
 /* ---- Home ---- */
-html.theme-bright .hero{border-color:var(--line);background:radial-gradient(700px 300px at 50% -10%,rgba(79,70,229,.12),transparent 70%),#ffffff;box-shadow:var(--shadow)}
+html.theme-bright .hero{border-color:var(--line);background:radial-gradient(700px 300px at 50% -10%,rgba(13,148,136,.12),transparent 70%),#ffffff;box-shadow:var(--shadow)}
 .resume{max-width:680px;margin:22px auto 0;text-align:left}
 .resume .sp{min-width:8px}
 .guest-note{text-align:left}
@@ -88,7 +88,7 @@ html.theme-bright .mode{background:#fff;box-shadow:var(--shadow)}
 html.theme-bright .btn{background:var(--surface2);border-color:var(--line)}
 html.theme-bright .btn.ghost{background:#fff;border-color:var(--line2)}
 html.theme-bright .btn.ghost:hover{background:var(--surface2)}
-html.theme-bright .btn.primary{background:linear-gradient(135deg,#4f46e5,#6d5cf6);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(79,70,229,.25)}
+html.theme-bright .btn.primary{background:linear-gradient(135deg,#0f766e,#0d9488);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(13,148,136,.25)}
 html.theme-bright .btn.gold{background:linear-gradient(135deg,var(--gold),var(--gold2));border-color:transparent;color:#1b1200;box-shadow:0 6px 16px rgba(255,159,28,.25)}
 html.theme-bright .btn.ok{background:var(--ok);border-color:transparent;color:#03210f}
 html.theme-bright .btn.bad{background:var(--bad);border-color:transparent;color:#fff}
@@ -97,7 +97,7 @@ html.theme-bright .game .btn{background:var(--surface2);border-color:transparent
 html.theme-bright .game .btn.ghost{background:transparent;border-color:rgba(255,255,255,.35);color:#fff}
 html.theme-bright .game .btn.ghost:hover{background:rgba(255,255,255,.12)}
 html.theme-bright .game .btn.gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1b1200}
-html.theme-bright .game .btn.primary{background:linear-gradient(135deg,#6c7bff,#8f5cff)}
+html.theme-bright .game .btn.primary{background:linear-gradient(135deg,#14b8a6,#0d9488)}
 html.theme-bright .game .btn.ok{background:var(--ok);color:#03210f}
 html.theme-bright .game .btn.bad{background:var(--bad);color:#fff}
 html.theme-bright .card,html.theme-bright .panel{box-shadow:0 1px 2px rgba(20,24,43,.04)}
@@ -114,7 +114,7 @@ html.theme-bright .modal-back{background:rgba(20,24,43,.45)}
 .back-link:hover{color:var(--text)}
 
 /* ---- Logo + dark/light switch ---- */
-.brand-mark.std{background:none;box-shadow:0 6px 18px rgba(79,70,229,.28);border-radius:11px}
+.brand-mark.std{background:none;box-shadow:0 6px 18px rgba(13,148,136,.28);border-radius:11px}
 .brand-mark.std img{object-fit:contain}
 .theme-btn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:17px;display:grid;place-items:center;line-height:1}
 .theme-btn:hover{background:var(--surface2)}
@@ -122,7 +122,7 @@ html.theme-bright .modal-back{background:rgba(20,24,43,.45)}
 /* ---- Help ---- */
 .field .hint{display:block;margin-top:5px;font-size:12px;line-height:1.35;color:var(--dim)}
 .help-link{display:inline-block;margin-top:22px;font-weight:700;text-decoration:none;color:var(--brand)}
-.help-quick{padding:18px 22px;border-radius:16px;background:linear-gradient(135deg,rgba(79,70,229,.1),rgba(155,92,246,.08));border:1px solid var(--line);margin-bottom:18px}
+.help-quick{padding:18px 22px;border-radius:16px;background:linear-gradient(135deg,rgba(13,148,136,.1),rgba(155,92,246,.08));border:1px solid var(--line);margin-bottom:18px}
 .help-quick h3{margin:0 0 8px}
 .help-quick ol,.help-item ol{margin:0;padding-left:22px;display:grid;gap:8px;line-height:1.55}
 .help-list{display:grid;gap:10px}

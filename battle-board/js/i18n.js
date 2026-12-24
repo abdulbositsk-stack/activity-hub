@@ -65,7 +65,11 @@ const EN = {
   music: "Music", noMusic: "No music", startGame: "Start game", previewMusic: "Preview", stop: "Stop",
   // board
   endGame: "End game", fullscreen: "Fullscreen", undo: "Undo", turnOf: "turn",
-  doublePoints: "Double points!", mystery: "Mystery card!", mysteryDesc: "Points are a surprise until the answer is shown.",
+  doublePoints: "Double points!", mystery: "Mystery card!",
+  spWheel: "Spin for points!", spBonus: "Free bonus!", spSteal: "Steal card!", spStealDesc: "A correct answer takes the points from the leader",
+  bonusFor: "free points for", stoleFrom: "stole from", wheel: "Wheel", wheelTitle: "Spin the wheel", wheelTeams: "Teams",
+  wheelNames: "Students", wheelPoints: "Points", spin: "Spin", spinAgain: "Spin again", wheelNamesPh: "Type student names, one per line",
+  wheelRemove: "Remove the picked name after each spin", wheelGoes: "goes next", wheelNeed: "Add at least two names.", useIt: "OK", mysteryDesc: "Points are a surprise until the answer is shown.",
   // stage
   startTimer: "Start timer", pause: "Pause", resetT: "Reset", showAnswer: "Show answer", backToBoard: "Back to board",
   correct: "Correct", wrong: "Wrong", timeUp: "Time's up!", stealNow: "Steal! Another team can answer now.",
@@ -139,7 +143,11 @@ const UZ = {
   specials: "Maxsus kartalar", specialsOff: "Yo‘q", introLabel: "Boshlanish sanog‘i", on: "Yoqilgan", off: "O‘chiq",
   music: "Musiqa", noMusic: "Musiqasiz", startGame: "O‘yinni boshlash", previewMusic: "Tinglash", stop: "To‘xtatish",
   endGame: "O‘yinni tugatish", fullscreen: "To‘liq ekran", undo: "Bekor qilish", turnOf: "navbati",
-  doublePoints: "Ikki baravar ball!", mystery: "Sirli karta!", mysteryDesc: "Ball javob ko‘rsatilgandan keyin ma’lum bo‘ladi.",
+  doublePoints: "Ikki baravar ball!", mystery: "Sirli karta!",
+  spWheel: "Ball uchun aylantiring!", spBonus: "Tekin bonus!", spSteal: "O‘g‘irlash kartasi!", spStealDesc: "To‘g‘ri javob ballni yetakchidan olib beradi",
+  bonusFor: "tekin ball:", stoleFrom: "ballni oldi:", wheel: "G‘ildirak", wheelTitle: "G‘ildirakni aylantiring", wheelTeams: "Jamoalar",
+  wheelNames: "O‘quvchilar", wheelPoints: "Ballar", spin: "Aylantirish", spinAgain: "Yana aylantirish", wheelNamesPh: "O‘quvchilar ismini yozing, har birini yangi qatorga",
+  wheelRemove: "Har aylantirishdan keyin tanlangan ismni olib tashlash", wheelGoes: "navbatda", wheelNeed: "Kamida ikkita ism yozing.", useIt: "OK", mysteryDesc: "Ball javob ko‘rsatilgandan keyin ma’lum bo‘ladi.",
   startTimer: "Taymerni boshlash", pause: "Pauza", resetT: "Qaytadan", showAnswer: "Javobni ko‘rsatish", backToBoard: "Taxtaga qaytish",
   correct: "To‘g‘ri", wrong: "Noto‘g‘ri", timeUp: "Vaqt tugadi!", stealNow: "Imkoniyat! Boshqa jamoa javob berishi mumkin.",
   keyHelp: "Probel: taymer · A: javob · Esc: taxta",
@@ -223,7 +231,7 @@ Object.assign(UZ, {
 
 Object.assign(EN, {
   help: "How it works", helpHome: "New here? Read how it works", libSubAcc: "Quizzes you saved or made. They are saved to your account.",
-  hTeams: "2 to 6 teams play on one board.", hTimer: "Seconds a team has to answer.", hSpecial: "Hidden squares: ×2 doubles the points, ? gives random points.",
+  hTeams: "2 to 6 teams play on one board.", hTimer: "Seconds a team has to answer.", hSpecial: "Hidden surprise squares: ×2 points, mystery points, spin the wheel, free bonus or steal from the leader.",
   hScoring: "Should a wrong answer take points away?", hSteal: "After a wrong answer, another team can answer and win the points.",
   hBuzz: "Phone buzzers: each team presses a button on one phone; the fastest answers first.", hIntro: "A 3-2-1 countdown with music before the board opens.",
   hubCard: "Grammarland", hubCardSub: "Grammar games for the projector and students' phones.",
@@ -235,7 +243,7 @@ Object.assign(EN, {
 });
 Object.assign(UZ, {
   help: "Qanday ishlaydi", helpHome: "Yangimisiz? Qanday ishlashini o‘qing", libSubAcc: "Siz saqlagan yoki tuzgan testlar. Ular akkauntingizda saqlanadi.",
-  hTeams: "Bir taxtada 2 dan 6 gacha jamoa o‘ynaydi.", hTimer: "Jamoaning javob berish uchun soniyalari.", hSpecial: "Yashirin kataklar: ×2 ballni ikki baravar qiladi, ? tasodifiy ball beradi.",
+  hTeams: "Bir taxtada 2 dan 6 gacha jamoa o‘ynaydi.", hTimer: "Jamoaning javob berish uchun soniyalari.", hSpecial: "Yashirin sovg‘a kataklar: ×2 ball, sirli ball, g‘ildirak, tekin bonus yoki yetakchidan ball o‘g‘irlash.",
   hScoring: "Noto‘g‘ri javob ball olib qo‘yadimi?", hSteal: "Noto‘g‘ri javobdan keyin boshqa jamoa javob berib, ballni yutishi mumkin.",
   hBuzz: "Telefon tugmalari: har jamoa bitta telefonda tugma bosadi; eng tezi birinchi javob beradi.", hIntro: "Taxta ochilishidan oldin musiqali 3-2-1 sanog‘i.",
   hubCard: "Grammarland", hubCardSub: "Proyektor va o‘quvchilar telefoni uchun grammatika o‘yinlari.",

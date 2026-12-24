@@ -8,10 +8,16 @@ import { orderWords, scramble } from "./live-common.js";
 import { autoMedia, mediaHtml } from "./media.js";
 import * as BZ from "./buzzer.js";
 import { settings, updateSettings } from "./main.js";
+import { spin, wheelTool } from "./wheel.js";
 
 const AVATARS = ["🦁", "🐯", "🦅", "🐺", "🐉", "🦊", "🐼", "🚀", "⚡", "🔥", "⭐", "🌟"];
 const TEAM_NAMES = ["Lions", "Tigers", "Eagles", "Wolves", "Dragons", "Foxes"];
 const MYSTERY_POINTS = [200, 300, 400, 500, 600, 800, 1000];
+const WHEEL_POINTS = [100, 200, 300, 400, 500, 600, 800, 1000];
+const BONUS_POINTS = [100, 200, 300];
+const SPECIAL_TYPES = ["double", "mystery", "wheel", "bonus", "steal"];
+const SPECIAL_ICON = { double: "×2", mystery: "?", wheel: "🎡", bonus: "🎁", steal: "🦹" };
+const specialLabel = (sp) => t({ double: "doublePoints", mystery: "mystery", wheel: "spWheel", bonus: "spBonus", steal: "spSteal" }[sp]);
 
 let g = null;              // current game
 let undoStack = [];
@@ -29,7 +35,7 @@ export function openSetup(quiz) {
       <div class="grid g3">
         <div class="field"><label>${esc(t("teamCount"))}</label><select id="stCount">${[2, 3, 4, 5, 6].map((n) => `<option ${n === settings.teamCount ? "selected" : ""}>${n}</option>`).join("")}</select><small class="hint">${esc(t("hTeams"))}</small></div>
         <div class="field"><label>${esc(t("timer"))}</label><input id="stTimer" type="number" min="5" max="300" value="${quiz.timer || settings.timer}"><small class="hint">${esc(t("hTimer"))}</small></div>
-        <div class="field"><label>${esc(t("specials"))}</label><select id="stSpecial">${[0, 1, 2, 3].map((n) => `<option value="${n}" ${n === settings.specials ? "selected" : ""}>${n || esc(t("specialsOff"))}</option>`).join("")}</select><small class="hint">${esc(t("hSpecial"))}</small></div>
+        <div class="field"><label>${esc(t("specials"))}</label><select id="stSpecial">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}" ${n === settings.specials ? "selected" : ""}>${n || esc(t("specialsOff"))}</option>`).join("")}</select><small class="hint">${esc(t("hSpecial"))}</small></div>
         <div class="field"><label>${esc(t("scoring"))}</label><select id="stMinus"><option value="1">${esc(t("minusOn"))}</option><option value="0" ${settings.minus ? "" : "selected"}>${esc(t("minusOff"))}</option></select><small class="hint">${esc(t("hScoring"))}</small></div>
         <div class="field"><label>${esc(t("steal"))}</label><select id="stSteal"><option value="1">${esc(t("on"))}</option><option value="0" ${settings.steal ? "" : "selected"}>${esc(t("stealOff"))}</option></select><small class="hint">${esc(t("hSteal"))}</small></div>
         <div class="field"><label>📱 ${esc(t("bzMode"))}</label><select id="stBuzz"><option value="0">${esc(t("bzTeacher"))}</option><option value="1" ${settings.buzzers ? "selected" : ""}>${esc(t("bzPhones"))}</option></select><small class="hint">${esc(t("hBuzz"))}</small></div>
@@ -88,7 +94,8 @@ function startGame(quiz, teams, opts) {
   const cells = [];
   quiz.categories.forEach((c, ci) => c.questions.forEach((_, qi) => cells.push(`${ci}_${qi}`)));
   const specials = {};
-  shuffle(cells).slice(0, opts.specials).forEach((k, i) => (specials[k] = i % 2 ? "mystery" : "double"));
+  const types = shuffle([...SPECIAL_TYPES]);
+  shuffle(cells).slice(0, opts.specials).forEach((k, i) => (specials[k] = types[i % types.length]));
   g = { id: S.uid("game"), quiz, teams, ...opts, used: {}, specials, turn: 0, active: null, log: [], startedAt: new Date().toISOString() };
   undoStack = [];
   if (settings.battleMedia !== false) autoMedia(quiz.categories.flatMap((c) => c.questions), quiz.topic || quiz.title, () => persist());
@@ -148,6 +155,7 @@ function intro(done) {
 function topBar() {
   return `<div class="game-top"><span class="brand-mark ${settings.logo ? "" : "std"}">${logoHtml(settings.logo)}</span><span class="title">${esc(g.quiz.title)}</span><span class="spacer"></span>
     <button class="btn sm ghost" data-g="music" title="${esc(t("music"))}">${isMusicOn() ? "🔊" : "🔇"}</button>
+    <button class="btn sm ghost" data-g="wheel" title="${esc(t("wheelTitle"))}">🎡 ${esc(t("wheel"))}</button>
     <button class="btn sm ghost" data-g="undo" ${undoStack.length ? "" : "disabled"}>↶ ${esc(t("undo"))}</button>
     <button class="btn sm ghost" data-g="fs">⛶ ${esc(t("fullscreen"))}</button>
     <button class="btn sm bad" data-g="end">${esc(t("endGame"))}</button></div>`;
@@ -187,6 +195,7 @@ function currentPoints() {
   const a = g.active; if (!a) return 0;
   const sp = g.specials[a.key];
   if (sp === "mystery") return a.mysteryPoints;
+  if (sp === "wheel") return a.wheelPoints || 0;
   return a.q.points * (sp === "double" ? 2 : 1);
 }
 
@@ -199,11 +208,27 @@ function openQuestion(ci, qi) {
   g.log.push({ cat: g.quiz.categories[ci].name, q: q.prompt + (q.text ? " " + q.text : ""), correct: [], wrong: [] });
   const sp = g.specials[key];
   duck(true);
-  if (sp) { sfx("special"); fx(sp === "double" ? "×2" : "?", sp === "double" ? t("doublePoints") : t("mystery"), "gold", 1300); }
+  if (sp === "bonus") { g.log.pop(); g.active = null; return bonusCard(); }
+  if (sp) { sfx("special"); fx(SPECIAL_ICON[sp], specialLabel(sp), "gold", 1300); }
   else sfx("open");
-  renderStage();
-  resetTimer(q.timer || g.timer);
-  if (g.buzzers) BZ.armBuzzers(key, []);
+  const show = () => { if (!g?.active) return; renderStage(); resetTimer(q.timer || g.timer); if (g.buzzers) BZ.armBuzzers(key, []); };
+  if (sp === "wheel") {
+    const a = g.active, pick = Math.floor(Math.random() * WHEEL_POINTS.length);
+    setTimeout(() => spin({ title: "🎡 " + t("spWheel"), labels: WHEEL_POINTS.map(String), pick, auto: true,
+      done: (i, act, ctl) => { a.wheelPoints = WHEEL_POINTS[i]; persist(); setTimeout(() => { ctl.close(); show(); }, 1300); } }), 1100);
+    return;
+  }
+  show();
+}
+
+// 🎁 Free points for the team whose turn it is, no question.
+function bonusCard() {
+  const i = g.turn, tm = g.teams[i], pts = BONUS_POINTS[Math.floor(Math.random() * BONUS_POINTS.length)];
+  sfx("special");
+  setTimeout(() => {
+    tm.score += pts; sfx("bonus"); fx("🎁 +" + pts, `${t("bonusFor")} ${tm.avatar} ${tm.name}`, "ok", 1800); if (settings.confetti) confetti(60);
+    g.turn = (i + 1) % g.teams.length; persist(); renderBoard();
+  }, 700);
 }
 
 function renderStage() {
@@ -217,7 +242,7 @@ function renderStage() {
   root().innerHTML = `<div class="game">${topBar()}
     <div class="stage">
       <div class="stage-top"><span class="tag">${esc(g.quiz.categories[a.ci].name)}</span>
-        ${sp ? `<span class="special-badge">${sp === "double" ? "×2 " + esc(t("doublePoints")) : "? " + esc(t("mystery"))}</span>` : ""}
+        ${sp ? `<span class="special-badge" ${sp === "steal" ? `title="${esc(t("spStealDesc"))}"` : ""}>${SPECIAL_ICON[sp]} ${esc(specialLabel(sp))}</span>` : ""}
         <span class="tag gold">${sp === "mystery" && !a.revealed ? "? " : currentPoints() + " "}${esc(t("pts"))}</span></div>
       <div class="ring" id="ring"><svg width="108" height="108"><circle cx="54" cy="54" r="48" stroke="#26315e" stroke-width="9" fill="none"/><circle id="ringArc" cx="54" cy="54" r="48" stroke="var(--gold)" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="301.6" stroke-dashoffset="0"/></svg><div class="num" id="ringNum"></div></div>
       ${q.prompt ? `<h2 class="prompt">${esc(q.prompt)}</h2>` : ""}
@@ -252,6 +277,11 @@ function award(i, ok) {
   if (ok) {
     tm.score += pts; tm.correct++; a.resolved = true; a.revealed = true; log.correct.push(tm.name);
     stopTimer(); sfx("correct"); fx("+" + pts, tm.avatar + " " + tm.name, "ok"); if (settings.confetti) confetti(70);
+    if (g.specials[a.key] === "steal") {
+      const others = g.teams.map((x, j) => ({ x, j })).filter((o) => o.j !== i).sort((p, q) => q.x.score - p.x.score);
+      const victim = others[0];
+      if (victim && victim.x.score > 0) { const take = Math.min(pts, victim.x.score); victim.x.score -= take; setTimeout(() => { sfx("steal"); fx("🦹 −" + take, `${tm.avatar} ${tm.name} ${t("stoleFrom")} ${victim.x.avatar} ${victim.x.name}`, "gold", 1800); }, 1100); }
+    }
     g.turn = (i + 1) % g.teams.length;
   } else {
     if (g.minus) tm.score -= pts;
@@ -314,7 +344,7 @@ function finish() {
     <div class="rest">${ranked.slice(3).map((r, k) => `<div><span>${k + 4}. ${esc(r.avatar + " " + r.name)}</span><b>${r.score}</b></div>`).join("")}</div>
     <div class="row" style="justify-content:center;margin-top:22px"><button class="btn gold lg" data-w="again">↻ ${esc(t("playAgain"))}</button><button class="btn ghost lg" data-w="home">${esc(t("toHome"))}</button></div></div>`;
   document.body.appendChild(ov);
-  sfx("winner"); if (settings.confetti) { confetti(160); setTimeout(() => confetti(120), 1400); }
+  sfx("drumroll"); setTimeout(() => sfx("winner"), 1450); if (settings.confetti) { confetti(160); setTimeout(() => confetti(120), 1400); }
   const quiz = g.quiz;
   ov.onclick = (e) => {
     const w = e.target.closest("[data-w]")?.dataset.w; if (!w) return;
@@ -334,7 +364,7 @@ export function confetti(n) {
   let c = $("#confetti");
   if (!c) { c = document.createElement("canvas"); c.id = "confetti"; document.body.appendChild(c); }
   const ctx = c.getContext("2d"); c.width = innerWidth; c.height = innerHeight;
-  const colors = ["#ffc83d", "#6c7bff", "#22c55e", "#f43f5e", "#38bdf8", "#8f5cff"];
+  const colors = ["#ffc83d", "#14b8a6", "#22c55e", "#f25f5c", "#f97316", "#0d9488"];
   const parts = Array.from({ length: n }, () => ({ x: c.width / 2 + (Math.random() - 0.5) * 200, y: c.height * 0.35, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 14 - 4, r: Math.random() * 6 + 4, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.4, col: colors[(Math.random() * colors.length) | 0] }));
   c._parts = (c._parts || []).concat(parts);
   if (c._running) return; c._running = true;
@@ -357,6 +387,8 @@ document.addEventListener("click", (e) => {
   const a = e.target.closest("[data-g]")?.dataset.g; if (!a) return;
   if (a === "music") { toggleMusic(g.music); e.target.closest("button").textContent = isMusicOn() ? "🔊" : "🔇"; }
   if (a === "undo") undo();
+  if (a === "wheel") wheelTool({ teams: g.teams, names: () => settings.wheelNames || [], saveNames: (n) => updateSettings({ wheelNames: n }),
+    setTurn: (i) => { g.turn = i; persist(); if (!g.active) renderBoard(); } });
   if (a === "fs") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
   if (a === "end") endGame();
   if (a === "timer") toggleTimer();

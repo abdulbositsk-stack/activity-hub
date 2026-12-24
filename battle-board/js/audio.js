@@ -55,6 +55,13 @@ const FX = {
   leader: () => { chord([523, 659, 784], 0, 0.18, { type: "triangle", vol: 0.12 }); chord([698, 880, 1047], 0.18, 0.4, { type: "triangle", vol: 0.12 }); },
   count: () => tone(660, 0, 0.18, { type: "triangle", vol: 0.2 }),
   go: () => { chord([523, 784, 1047], 0, 0.6, { type: "triangle", vol: 0.16 }); noise(0, 0.4, { vol: 0.06, freq: 5000 }); },
+  wheelTick: () => { tone(2200, 0, 0.025, { type: "square", vol: 0.05 }); noise(0, 0.03, { vol: 0.05, freq: 4000, q: 4 }); },
+  wheelStop: () => { tone(784, 0, 0.12, { type: "triangle", vol: 0.2 }); tone(1047, 0.1, 0.12, { type: "triangle", vol: 0.2 }); chord([1319, 1568, 2093], 0.2, 0.6, { type: "triangle", vol: 0.12 }); },
+  bonus: () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.07, 0.25, { type: "triangle", vol: 0.16 })); [0, 0.12, 0.24, 0.36].forEach((s) => noise(0.3 + s, 0.15, { vol: 0.05, freq: 6000 + Math.random() * 2000, q: 5 })); },
+  whoosh: () => noise(0, 0.45, { vol: 0.12, freq: 900, q: 0.7 }),
+  drumroll: () => { for (let i = 0; i < 26; i++) noise(i * 0.055, 0.06, { vol: 0.05 + i * 0.004, freq: 180 + i * 6, q: 1.2, type: "lowpass" }); tone(98, 1.4, 0.5, { type: "sine", vol: 0.25 }); noise(1.4, 0.5, { vol: 0.12, freq: 5000, q: 0.6 }); },
+  sent: () => { tone(880, 0, 0.07, { type: "triangle", vol: 0.14 }); tone(1320, 0.06, 0.1, { type: "triangle", vol: 0.12 }); },
+  buzz: () => { tone(220, 0, 0.18, { type: "sawtooth", vol: 0.12 }); tone(330, 0, 0.18, { type: "square", vol: 0.06 }); },
   join: () => { tone(988, 0, 0.1, { vol: 0.15 }); tone(1319, 0.08, 0.18, { vol: 0.15 }); },
   winner: () => {
     const seq = [[523, 0], [523, 0.15], [523, 0.3], [659, 0.45], [784, 0.75], [659, 0.95], [784, 1.1]];
