@@ -4,6 +4,9 @@ export const TRACKS = {
   lightningRound: { name: "Lightning Round", desc: "Fast and exciting", file: "audio/lightningRound.mp3" },
   focusDrive: { name: "Focus Drive", desc: "Calm focus", file: "audio/focusDrive.mp3" },
   victoryPulse: { name: "Victory Pulse", desc: "Short punchy loop", file: "audio/victoryPulse.mp3" },
+  lobbyParty: { name: "Lobby Party", desc: "Happy, for students joining", file: "audio/lobbyParty.mp3" },
+  thinkingTime: { name: "Thinking Time", desc: "Calm, lo-fi focus", file: "audio/thinkingTime.mp3" },
+  speedRound: { name: "Speed Round", desc: "Fast game-show energy", file: "audio/speedRound.mp3" },
 };
 
 let ctx = null, fxGain = null, settings = { fx: true, fxVolume: 0.8, musicVolume: 0.5 };
@@ -99,3 +102,10 @@ export function previewTrack(key) {
   setTimeout(() => stopPreview(p), 12000);
 }
 export function stopPreview(p) { if (preview && (!p || p === preview)) { preview.pause(); preview = null; } }
+
+// Victory theme on the winner screen (once, not looped). Respects the music volume.
+let fanfare = null;
+export function playFanfare() {
+  try { fanfare?.pause(); fanfare = new Audio("audio/victoryFanfare.mp3"); fanfare.volume = Math.min(1, Math.max(0.15, settings.musicVolume)); fanfare.play().catch(() => {}); } catch {}
+}
+export function stopFanfare() { fanfare?.pause(); fanfare = null; }
