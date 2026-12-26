@@ -1,4 +1,4 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY, TELEGRAM_URL } from "./config.js";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, TELEGRAM_URL, PLAY_ORIGIN } from "./config.js";
 import { imageToThumb, autoThumb, coverHtml, thumbSrc } from "./thumbs.js";
 
 const api = await import(SUPABASE_URL && SUPABASE_ANON_KEY ? "./backend-supabase.js" : "./backend-local.js");
@@ -34,7 +34,56 @@ const ext = (p) => (p.split(".").pop() || "").toLowerCase();
 const mimeOf = (p) => (MIME[ext(p)] || "application/octet-stream") + (TEXT_EXT.includes(ext(p)) ? ";charset=utf-8" : "");
 const isText = (p) => TEXT_EXT.includes(ext(p));
 const cat = (id) => CATEGORIES.find((c) => c.id === id) || CATEGORIES[CATEGORIES.length - 1];
-const fmtDate = (s) => (s ? new Date(s).toLocaleDateString("uz-UZ", { year: "numeric", month: "short", day: "numeric" }) : "");
+const OYLAR = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
+const fmtDate = (s) => { const d = s ? new Date(s) : null; return d && !isNaN(d) ? `${d.getDate()}-${OYLAR[d.getMonth()]}, ${d.getFullYear()}` : ""; };
+
+// Kutubxonalar faqat kerak bo'lganda yuklanadi (sahifa tezroq ochiladi)
+const loaded = {};
+function loadScript(src) {
+  return (loaded[src] ||= new Promise((ok, no) => {
+    const el = document.createElement("script"); el.src = src; el.onload = ok;
+    el.onerror = () => { delete loaded[src]; no(new Error("Kutubxonani yuklab bo'lmadi")); };
+    document.head.appendChild(el);
+  }));
+}
+const vendor = (f) => new URL("vendor/" + f, BASE).href;
+const needZip = () => (window.JSZip ? Promise.resolve() : loadScript(vendor("jszip.min.js")));
+function needEditor() {
+  if (!document.getElementById("cm-css")) document.head.insertAdjacentHTML("beforeend", `<link id="cm-css" rel="stylesheet" href="${vendor("codemirror.css")}">`);
+  return window.CodeMirror ? Promise.resolve() : loadScript(vendor("codemirror.js"));
+}
+
+// Kim tahrirlay oladi: muallif yoki admin (bazadagi qoidalar ham shunday)
+const canEdit = (item) => !!user && (user.isAdmin || (!!item.created_by && item.created_by.toLowerCase() === user.email));
+
+// Tasdiqlash oynasi (brauzerning confirm() o'rniga)
+function confirmBox(text, { ok = "Ha", danger = false } = {}) {
+  return new Promise((resolve) => {
+    const m = document.createElement("div");
+    m.className = "cmodal";
+    m.innerHTML = `<div class="cbox card pad" role="dialog" aria-modal="true"><p>${esc(text)}</p>
+      <div class="actions"><button class="btn" data-v="0">Bekor qilish</button><button class="btn ${danger ? "danger solid" : "primary"}" data-v="1">${esc(ok)}</button></div></div>`;
+    const done = (v) => { m.remove(); document.removeEventListener("keydown", key); resolve(v); };
+    const key = (e) => { if (e.key === "Escape") done(false); if (e.key === "Enter") done(true); };
+    m.onclick = (e) => { if (e.target === m) done(false); const b = e.target.closest("[data-v]"); if (b) done(b.dataset.v === "1"); };
+    document.addEventListener("keydown", key);
+    document.body.appendChild(m);
+    m.querySelector('[data-v="1"]').focus();
+  });
+}
+
+// Sevimlilar va yaqinda ochilganlar (shu brauzerda, har bir ustoz uchun alohida)
+const store = {
+  key: (k) => `hub.${k}.${user?.email || "guest"}`,
+  get(k) { try { return JSON.parse(localStorage.getItem(this.key(k))) || []; } catch { return []; } },
+  set(k, v) { try { localStorage.setItem(this.key(k), JSON.stringify(v)); } catch {} },
+};
+const isFav = (id) => store.get("fav").includes(id);
+function toggleFav(id) { const f = store.get("fav"); store.set("fav", f.includes(id) ? f.filter((x) => x !== id) : [id, ...f]); return !f.includes(id); }
+function addRecent(id) { store.set("recent", [id, ...store.get("recent").filter((x) => x !== id)].slice(0, 8)); }
+
+// O'chirilishi kutilayotganlar: 6 soniya ichida "Bekor qilish" mumkin
+const pendingDelete = new Map();
 
 // Kartochka muqovasi: generatsiya qilingan muqova ustida rasm (rasm ochilmasa olib tashlanadi)
 function thumbHtml(item) {
@@ -47,13 +96,19 @@ document.addEventListener("error", (e) => {
   if (e.target.tagName === "IMG" && e.target.parentElement?.classList.contains("thumb")) e.target.remove();
 }, true);
 
-function toast(msg, isError) {
+function toast(msg, isError, action) {
   const t = document.getElementById("toast");
   t.textContent = msg;
+  if (action) {
+    const b = document.createElement("button");
+    b.className = "toast-act"; b.textContent = action.label;
+    b.onclick = () => { t.hidden = true; action.run(); };
+    t.append(" ", b);
+  }
   t.className = "toast" + (isError ? " error" : "");
   t.hidden = false;
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => (t.hidden = true), isError ? 6000 : 2500);
+  toast._t = setTimeout(() => (t.hidden = true), action ? 6000 : isError ? 6000 : 2500);
 }
 
 function detectSource(url) {
@@ -91,6 +146,38 @@ async function stageBundle(item) {
   );
 }
 
+// Xavfsiz ochish: o'yin fayllari alohida saytga (PLAY_ORIGIN) yuboriladi va o'sha yerda ochiladi.
+// Shunda yuklangan o'yin Hub'dagi login sessiyasiga yeta olmaydi.
+async function bundleFiles(item, overrides = {}) {
+  return Promise.all((item.files || []).map(async (f) => ({
+    path: f.path, type: mimeOf(f.path),
+    buf: f.path in overrides ? new TextEncoder().encode(overrides[f.path]).buffer : await (await api.getFile(item.id, f.path)).arrayBuffer(),
+  })));
+}
+function sendToPlayHost(win, item, filesPromise) {
+  return new Promise((resolve, reject) => {
+    const onMsg = async (e) => {
+      if (e.origin !== PLAY_ORIGIN || e.source !== win || e.data?.type !== "play-ready") return;
+      removeEventListener("message", onMsg); clearTimeout(timer);
+      try {
+        const files = await filesPromise;
+        win.postMessage({ type: "stage", id: item.id, entry: item.entry, files }, PLAY_ORIGIN, files.map((f) => f.buf));
+        resolve();
+      } catch (err) { reject(err); }
+    };
+    addEventListener("message", onMsg);
+    const timer = setTimeout(() => { removeEventListener("message", onMsg); reject(new Error("O'yin ochiladigan sayt javob bermadi")); }, 20000);
+  });
+}
+function playHostFrame(box, item, overrides) {
+  const files = bundleFiles(item, overrides);
+  box.innerHTML = `<iframe allow="fullscreen; autoplay; clipboard-write"></iframe>`;
+  const fr = box.querySelector("iframe");
+  const done = sendToPlayHost(fr.contentWindow, item, files);
+  fr.src = PLAY_ORIGIN + "/";
+  return done;
+}
+
 async function swReady() {
   if (!("serviceWorker" in navigator)) return false;
   try {
@@ -105,6 +192,7 @@ async function swReady() {
 
 // ZIP ichidagi fayllarni o'qiydi, umumiy bosh papkani olib tashlaydi
 async function readZip(file) {
+  await needZip();
   const zip = await JSZip.loadAsync(file);
   let entries = Object.values(zip.files).filter((f) => !f.dir && !f.name.startsWith("__MACOSX/") && !f.name.split("/").pop().startsWith("."));
   const parts = entries.map((e) => e.name.split("/"));
@@ -135,8 +223,11 @@ async function route() {
     if (!page) return await renderCatalog();
     if (page === "new") return renderForm(null);
     if (page === "item") return await renderItem(id);
-    if (page === "edit") return renderForm(await api.getItem(id));
-    if (page === "code") return await renderCode(id);
+    if (page === "edit" || page === "code") {
+      const it = await api.getItem(id);
+      if (it && !canEdit(it)) { toast("Bu materialni faqat muallif yoki admin tahrirlay oladi", true); location.hash = `#/item/${id}`; return; }
+      return page === "edit" ? renderForm(it) : await renderCode(id);
+    }
     if (page === "teachers" && user.isAdmin) return await renderTeachers();
     if (page === "backup") return renderBackup();
     if (page === "account") return renderAccount();
@@ -150,19 +241,39 @@ async function route() {
 const TG_ICON = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9.8 15.4 9.6 19c.4 0 .6-.2.8-.4l2-1.9 4.1 3c.8.4 1.3.2 1.5-.7l2.7-12.6c.3-1.1-.4-1.6-1.1-1.3L3.7 10.8c-1.1.4-1.1 1-.2 1.3l4.1 1.3 9.5-6c.4-.3.9-.1.6.2z"/></svg>`;
 const tgLink = (cls = "btn tg") => (TELEGRAM_URL ? `<a class="${cls}" href="${esc(TELEGRAM_URL)}" target="_blank" rel="noopener">${TG_ICON} Telegram</a>` : "");
 
+// Yorug' / qorong'i rejim
+const themeBtn = () => `<button class="btn ghost icon" type="button" id="theme" title="Yorug' / qorong'i rejim" aria-label="Yorug' / qorong'i rejim"><span class="ico">${document.documentElement.dataset.theme === "dark" ? "☀️" : "🌙"}</span><span class="lbl"> Rejim</span></button>`;
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#theme")) {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("hub.theme", next); } catch {}
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#0f1220" : "#1a5fd0");
+    e.target.closest("#theme").querySelector(".ico").textContent = next === "dark" ? "☀️" : "🌙";
+  }
+  if (e.target.closest("#menu-btn")) document.body.classList.toggle("nav-open");
+  else if (e.target.closest("#nav a, #nav button:not(#theme)")) document.body.classList.remove("nav-open");
+});
+
 function renderNav() {
+  document.body.classList.remove("nav-open");
+  const menuBtn = document.getElementById("menu-btn");
   if (!user || !user.isTeacher) {
-    $nav.innerHTML = tgLink() + (user ? `<button class="btn ghost" id="logout">Chiqish</button>` : "");
+    $nav.innerHTML = tgLink() + themeBtn() + (user ? `<button class="btn ghost" id="logout">Chiqish</button>` : "");
+    if (menuBtn) menuBtn.hidden = !user;
   } else {
+    const here = (h) => (location.hash || "#/").startsWith(h) ? "on" : "";
     $nav.innerHTML = `
       <a class="btn primary" href="#/new">+ Qo'shish</a>
       <a class="btn ghost" href="battle-board/">🏆 Grammarland</a>
       ${videoBtn("hub", "▶ Qo'llanma")}
       ${tgLink()}
-      ${user.isAdmin ? `<a class="btn ghost" href="#/teachers">Ustozlar</a>` : ""}
-      <a class="btn ghost" href="#/backup">Zaxira</a>
+      ${user.isAdmin ? `<a class="btn ghost ${here("#/teachers")}" href="#/teachers">👥 Ustozlar</a>` : ""}
+      <a class="btn ghost ${here("#/backup")}" href="#/backup">💾 Zaxira</a>
+      ${themeBtn()}
       <a class="who" href="#/account" title="Parolni o'zgartirish">${esc(user.email)} 🔑</a>
       <button class="btn ghost" id="logout">Chiqish</button>`;
+    if (menuBtn) menuBtn.hidden = false;
   }
   document.getElementById("logout")?.addEventListener("click", async () => {
     await api.signOut();
@@ -312,7 +423,12 @@ const PROGRAMS = [
   },
 ];
 
-const filters = { q: "", cat: "", subject: "", grade: "", kind: "" };
+const filters = { q: "", cat: "", subject: "", grade: "", kind: "", sort: "new" };
+const SORTS = {
+  new: { label: "Yangilari", fn: (a, b) => (b.updated_at || "").localeCompare(a.updated_at || "") },
+  az: { label: "Nomi (A–Z)", fn: (a, b) => (a.title || "").localeCompare(b.title || "") },
+  old: { label: "Eskilari", fn: (a, b) => (a.updated_at || "").localeCompare(b.updated_at || "") },
+};
 
 const arenaCard = (guest) => `
   <section class="arena-card">
@@ -330,7 +446,7 @@ const arenaCard = (guest) => `
   </section>`;
 
 function programTile(p) {
-  return `<a class="tile card program" href="${esc(p.url)}">
+  return `<a class="tile card program" data-id="${esc(p.id)}" href="${esc(p.url)}">
     <div class="thumb c-${cat(p.category).id}"><img src="${esc(p.cover)}" alt="">${p.video ? `<span class="tile-video" data-video="${esc(p.video)}">▶ Video</span>` : ""}</div>
     <div class="tile-body">
       <h3>${esc(p.title)}</h3>
@@ -343,139 +459,226 @@ function programTile(p) {
     </div></a>`;
 }
 
+const who = (email) => (email || "").split("@")[0];
+
+function itemTile(i) {
+  const fav = isFav(i.id);
+  return `<a class="tile card" href="#/item/${i.id}">
+    ${thumbHtml(i)}
+    <button class="fav ${fav ? "on" : ""}" type="button" data-fav="${i.id}" title="${fav ? "Sevimlilardan olib tashlash" : "Sevimlilarga qo'shish"}" aria-label="Sevimli">${fav ? "★" : "☆"}</button>
+    <div class="tile-body">
+      <h3>${esc(i.title)}</h3>
+      <p class="muted small clamp">${esc(i.description || "")}</p>
+      <div class="meta">
+        <span class="tag kind">${esc(SOURCE_LABEL[i.source] || KIND_LABEL[i.kind])}</span>
+        ${i.subject ? `<span class="tag">${esc(i.subject)}</span>` : ""}
+        ${i.grade ? `<span class="tag">${esc(i.grade)}</span>` : ""}
+        ${(i.tags || []).slice(0, 3).map((t) => `<span class="tag soft">#${esc(t)}</span>`).join("")}
+      </div>
+      ${i.created_by ? `<div class="by muted small">👤 ${esc(who(i.created_by))} · ${fmtDate(i.updated_at)}</div>` : ""}
+    </div></a>`;
+}
+
 async function renderCatalog() {
-  const items = [...PROGRAMS, ...(await api.listItems())];
+  const own = (await api.listItems()).filter((i) => !pendingDelete.has(i.id));
+  const items = [...PROGRAMS, ...own];
   const uniq = (k) => [...new Set(items.map((i) => i[k]).filter(Boolean))].sort();
   const subjects = uniq("subject");
   const grades = uniq("grade");
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const recent = store.get("recent").map((id) => byId.get(id)).filter(Boolean).slice(0, 6);
+  const games = items.filter((i) => i.category === "game").length;
 
   $app.innerHTML = `
+    <section class="hero card">
+      <div class="hero-text">
+        <h1>Xush kelibsiz! 👋</h1>
+        <p class="muted">Darslaringiz uchun o'yinlar, faoliyatlar va materiallar bir joyda. Mosini toping yoki o'zingiznikini qo'shing.</p>
+      </div>
+      <div class="hero-stats">
+        <div><b>${items.length}</b><span>jami</span></div>
+        <div><b>${games}</b><span>o'yin</span></div>
+        <div><b>${store.get("fav").filter((id) => byId.has(id)).length}</b><span>sevimli</span></div>
+      </div>
+    </section>
+    ${recent.length ? `<section class="recent"><span class="muted small">🕘 Yaqinda ochilgan:</span>${recent.map((i) => `<a class="chip" href="${i.program ? esc(i.url) : `#/item/${i.id}`}">${cat(i.category).icon} ${esc(i.title)}</a>`).join("")}</section>` : ""}
     <section class="toolbar">
-      <input id="q" type="search" placeholder="Qidirish: nomi, tavsif, teg…" value="${esc(filters.q)}">
+      <input id="q" type="search" placeholder="🔎 Qidirish: nomi, tavsif, teg…" value="${esc(filters.q)}">
       <select id="f-subject"><option value="">Barcha fanlar</option>${subjects.map((s) => `<option ${s === filters.subject ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
       <select id="f-grade"><option value="">Barcha sinflar</option>${grades.map((s) => `<option ${s === filters.grade ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
       <select id="f-kind"><option value="">Barcha turlar</option>${Object.entries(KIND_LABEL).map(([k, v]) => `<option value="${k}" ${k === filters.kind ? "selected" : ""}>${v}</option>`).join("")}</select>
+      <select id="f-sort" title="Saralash">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}" ${k === filters.sort ? "selected" : ""}>${v.label}</option>`).join("")}</select>
     </section>
-    <section class="chips" id="chips">
-      <button class="chip ${!filters.cat ? "on" : ""}" data-cat="">Hammasi <span>${items.length}</span></button>
-      ${CATEGORIES.map((c) => {
-        const n = items.filter((i) => i.category === c.id).length;
-        return `<button class="chip ${filters.cat === c.id ? "on" : ""}" data-cat="${c.id}">${c.icon} ${c.label} <span>${n}</span></button>`;
-      }).join("")}
-    </section>
+    <section class="chips" id="chips"></section>
     <section id="grid" class="grid"></section>`;
 
+  const drawChips = () => {
+    const favN = store.get("fav").filter((id) => byId.has(id)).length;
+    document.getElementById("chips").innerHTML = `
+      <button class="chip ${!filters.cat ? "on" : ""}" data-cat="">Hammasi <span>${items.length}</span></button>
+      <button class="chip ${filters.cat === "fav" ? "on" : ""}" data-cat="fav">⭐ Sevimlilar <span>${favN}</span></button>
+      ${CATEGORIES.map((c) => {
+        const n = items.filter((i) => i.category === c.id).length;
+        return n || filters.cat === c.id ? `<button class="chip ${filters.cat === c.id ? "on" : ""}" data-cat="${c.id}">${c.icon} ${c.label} <span>${n}</span></button>` : "";
+      }).join("")}`;
+  };
   const draw = () => {
     const q = filters.q.toLowerCase();
+    const favs = store.get("fav");
     const list = items.filter((i) =>
-      (!filters.cat || i.category === filters.cat) &&
+      (!filters.cat || (filters.cat === "fav" ? favs.includes(i.id) : i.category === filters.cat)) &&
       (!filters.subject || i.subject === filters.subject) &&
       (!filters.grade || i.grade === filters.grade) &&
       (!filters.kind || (!i.program && i.kind === filters.kind)) &&
       (!q || [i.title, i.description, i.subject, i.grade, ...(i.tags || [])].join(" ").toLowerCase().includes(q))
-    );
+    ).sort((a, b) => (b.program ? 1 : 0) - (a.program ? 1 : 0) || SORTS[filters.sort].fn(a, b));
     const grid = document.getElementById("grid");
-    if (items.every((i) => i.program)) {
-      grid.innerHTML = list.map(programTile).join("") + `<div class="empty card pad"><h2>Hali hech narsa yo'q</h2><p class="muted">Birinchi o'yin yoki materialingizni qo'shing: Netlify/Vercel/Drive havolasi, HTML fayl, ZIP yoki PDF.</p><a class="btn primary" href="#/new">+ Qo'shish</a></div>`;
+    if (!own.length && !filters.cat && !q) {
+      grid.innerHTML = list.map((i) => (i.program ? programTile(i) : itemTile(i))).join("") + `<div class="empty card pad"><h2>Hali hech narsa yo'q</h2><p class="muted">Birinchi o'yin yoki materialingizni qo'shing: Netlify/Vercel/Drive havolasi, HTML fayl, ZIP yoki PDF.</p><a class="btn primary" href="#/new">+ Qo'shish</a></div>`;
       return;
     }
-    if (!list.length) {
-      grid.innerHTML = `<p class="muted center">Hech narsa topilmadi.</p>`;
-      return;
-    }
-    grid.innerHTML = list.map((i) => {
-      if (i.program) return programTile(i);
-      return `<a class="tile card" href="#/item/${i.id}">
-        ${thumbHtml(i)}
-        <div class="tile-body">
-          <h3>${esc(i.title)}</h3>
-          <p class="muted small clamp">${esc(i.description || "")}</p>
-          <div class="meta">
-            <span class="tag kind">${esc(SOURCE_LABEL[i.source] || KIND_LABEL[i.kind])}</span>
-            ${i.subject ? `<span class="tag">${esc(i.subject)}</span>` : ""}
-            ${i.grade ? `<span class="tag">${esc(i.grade)}</span>` : ""}
-            ${(i.tags || []).slice(0, 3).map((t) => `<span class="tag soft">#${esc(t)}</span>`).join("")}
-          </div>
-        </div></a>`;
-    }).join("");
+    grid.innerHTML = list.length ? list.map((i) => (i.program ? programTile(i) : itemTile(i))).join("")
+      : `<div class="empty card pad"><p class="muted">${filters.cat === "fav" ? "Hali sevimlilar yo'q. Kartochkadagi ☆ belgisini bosing." : "Hech narsa topilmadi."}</p></div>`;
   };
-  draw();
+  drawChips(); draw();
 
   document.getElementById("q").oninput = (e) => { filters.q = e.target.value; draw(); };
   document.getElementById("f-subject").onchange = (e) => { filters.subject = e.target.value; draw(); };
   document.getElementById("f-grade").onchange = (e) => { filters.grade = e.target.value; draw(); };
   document.getElementById("f-kind").onchange = (e) => { filters.kind = e.target.value; draw(); };
+  document.getElementById("f-sort").onchange = (e) => { filters.sort = e.target.value; draw(); };
   document.getElementById("chips").onclick = (e) => {
     const b = e.target.closest(".chip");
     if (!b) return;
     filters.cat = b.dataset.cat;
-    document.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === b));
-    draw();
+    drawChips(); draw();
   };
+  document.getElementById("grid").addEventListener("click", (e) => {
+    const pt = e.target.closest(".tile.program");
+    if (pt && !e.target.closest("[data-video]")) addRecent(pt.dataset.id);
+    const f = e.target.closest("[data-fav]");
+    if (!f) return;
+    e.preventDefault(); e.stopPropagation();
+    const on = toggleFav(f.dataset.fav);
+    toast(on ? "⭐ Sevimlilarga qo'shildi" : "Sevimlilardan olib tashlandi");
+    drawChips(); draw();
+  });
 }
 
 // ---------- ko'rish ----------
 async function renderItem(id) {
   const item = await api.getItem(id);
-  if (!item) throw new Error("Topilmadi");
-  const c = cat(item.category);
-  $app.innerHTML = `
-    <div class="item-head">
-      <div>
-        <a href="#/" class="muted small">← Katalog</a>
-        <h1>${c.icon} ${esc(item.title)}</h1>
-        <p class="muted">${esc(item.description || "")}</p>
-        <div class="meta">
-          <span class="tag kind">${esc(SOURCE_LABEL[item.source] || KIND_LABEL[item.kind])}</span>
-          <span class="tag">${c.label}</span>
-          ${item.subject ? `<span class="tag">${esc(item.subject)}</span>` : ""}
-          ${item.grade ? `<span class="tag">${esc(item.grade)}</span>` : ""}
-          ${(item.tags || []).map((t) => `<span class="tag soft">#${esc(t)}</span>`).join("")}
-          <span class="muted small">Yangilangan: ${fmtDate(item.updated_at)}</span>
+  if (!item || pendingDelete.has(id)) throw new Error("Topilmadi");
+  addRecent(item.id);
+  const c = cat(item.category), mine = canEdit(item);
+  const draw = () => `
+    <div class="item-head card pad">
+      <a href="#/" class="back muted small">← Katalog</a>
+      <div class="item-title">
+        <div>
+          <h1>${c.icon} ${esc(item.title)}</h1>
+          ${item.description ? `<p class="muted">${esc(item.description)}</p>` : ""}
+          <div class="meta">
+            <span class="tag kind">${esc(SOURCE_LABEL[item.source] || KIND_LABEL[item.kind])}</span>
+            <span class="tag">${c.label}</span>
+            ${item.subject ? `<span class="tag">${esc(item.subject)}</span>` : ""}
+            ${item.grade ? `<span class="tag">${esc(item.grade)}</span>` : ""}
+            ${(item.tags || []).map((t) => `<span class="tag soft">#${esc(t)}</span>`).join("")}
+          </div>
+          <p class="by muted small">${item.created_by ? `👤 ${esc(who(item.created_by))} · ` : ""}Yangilangan: ${fmtDate(item.updated_at)}</p>
         </div>
+        <button class="btn fav-btn ${isFav(item.id) ? "on" : ""}" id="fav" type="button">${isFav(item.id) ? "★ Sevimli" : "☆ Sevimlilarga"}</button>
       </div>
       <div class="actions">
-        ${item.kind === "bundle" ? `<a class="btn primary" href="#/code/${item.id}">✏️ Kodni tahrirlash</a>` : ""}
-        <a class="btn" href="#/edit/${item.id}">Ma'lumotlar</a>
-        <button class="btn" id="open-new">Yangi oynada ↗</button>
-        ${item.kind === "bundle" ? `<button class="btn" id="download">ZIP yuklab olish</button>` : ""}
-        <button class="btn" id="fullscreen">⛶ To'liq ekran</button>
-        <button class="btn danger" id="del">O'chirish</button>
+        <button class="btn primary" id="fullscreen">⛶ To'liq ekran</button>
+        <button class="btn" id="open-new">↗ Yangi oynada</button>
+        <button class="btn" id="copy-link">🔗 Havolani nusxalash</button>
+        ${item.kind === "bundle" ? `<button class="btn" id="download">⬇ ZIP</button>` : ""}
+        <button class="btn" id="duplicate">⧉ Nusxa olish</button>
+        ${mine ? `${item.kind === "bundle" ? `<a class="btn" href="#/code/${item.id}">✏️ Kod</a>` : ""}
+        <a class="btn" href="#/edit/${item.id}">⚙ Ma'lumotlar</a>
+        <button class="btn danger" id="del">🗑 O'chirish</button>` : `<span class="muted small">Faqat muallif yoki admin tahrirlay oladi</span>`}
       </div>
     </div>
     ${item.kind === "link" && (item.source === "netlify" || item.source === "vercel") ? `<p class="note small">Bu o'yin ${SOURCE_LABEL[item.source]}'da joylashgan, shuning uchun bu yerda faqat ko'rish mumkin. Kodini tahrirlash uchun loyihani ZIP qilib yuklang (README'da qanday qilish yozilgan).</p>` : ""}
-    <div class="viewer card" id="viewer"><p class="muted center">Yuklanmoqda…</p></div>`;
+    <div class="viewer card" id="viewer"><div class="loading"><div class="spinner"></div><span class="muted small">Yuklanmoqda…</span></div></div>`;
+  $app.innerHTML = draw();
 
   const viewer = document.getElementById("viewer");
   let src = "";
-  if (item.kind === "link") {
-    src = embedUrl(item.url);
-  } else if (item.kind === "pdf") {
-    const blob = await api.getFile(item.id, item.files[0].path);
-    src = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
-  } else {
-    if (await swReady()) {
-      await stageBundle(item);
-      src = playUrl(item.id, item.entry);
+  const onPlayHost = item.kind === "bundle" && !!PLAY_ORIGIN;
+  const show = (url) => {
+    viewer.insertAdjacentHTML("beforeend", `<iframe src="${esc(url)}" allow="fullscreen; autoplay; clipboard-write" allowfullscreen></iframe>`);
+    const fr = viewer.querySelector("iframe");
+    fr.addEventListener("load", () => viewer.querySelector(".loading")?.remove(), { once: true });
+    setTimeout(() => viewer.querySelector(".loading")?.remove(), 12000);
+  };
+  try {
+    if (onPlayHost) {
+      const loading = viewer.innerHTML;
+      playHostFrame(viewer, item).then(() => setTimeout(() => viewer.querySelector(".loading")?.remove(), 600)).catch((err) => { viewer.innerHTML = `<p class="muted center">${esc(err.message)}</p>`; });
+      viewer.insertAdjacentHTML("afterbegin", loading);
     } else {
-      const html = await (await api.getFile(item.id, item.entry)).text();
-      src = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+      if (item.kind === "link") {
+        src = embedUrl(item.url);
+      } else if (item.kind === "pdf") {
+        const blob = await api.getFile(item.id, item.files[0].path);
+        src = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
+      } else if (await swReady()) {
+        await stageBundle(item);
+        src = playUrl(item.id, item.entry);
+      } else {
+        const html = await (await api.getFile(item.id, item.entry)).text();
+        src = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+      }
+      show(src);
     }
+  } catch (err) {
+    viewer.innerHTML = `<p class="muted center">Ochib bo'lmadi: ${esc(err.message)}</p>`;
   }
-  viewer.innerHTML = `<iframe src="${esc(src)}" allow="fullscreen; autoplay; clipboard-write" allowfullscreen></iframe>`;
 
-  document.getElementById("open-new").onclick = () => window.open(item.kind === "link" ? item.url : src, "_blank");
+  document.getElementById("open-new").onclick = () => {
+    if (!onPlayHost) return window.open(item.kind === "link" ? item.url : src, "_blank");
+    const w = window.open(PLAY_ORIGIN + "/", "_blank");
+    if (w) sendToPlayHost(w, item, bundleFiles(item)).catch((err) => toast(err.message, true));
+  };
   document.getElementById("fullscreen").onclick = () => viewer.requestFullscreen?.();
   document.getElementById("download")?.addEventListener("click", () => downloadZip(item));
-  document.getElementById("del").onclick = async () => {
-    if (!confirm(`"${item.title}" butunlay o'chirilsinmi?`)) return;
-    await api.deleteItem(item);
-    toast("O'chirildi");
-    location.hash = "#/";
+  document.getElementById("fav").onclick = (e) => {
+    const on = toggleFav(item.id);
+    e.target.classList.toggle("on", on);
+    e.target.textContent = on ? "★ Sevimli" : "☆ Sevimlilarga";
   };
+  document.getElementById("copy-link").onclick = async () => {
+    const url = location.href.split("#")[0] + "#/item/" + item.id;
+    try { await navigator.clipboard.writeText(url); toast("Havola nusxalandi. Uni boshqa ustozlarga yuboring."); }
+    catch { prompt("Havolani nusxalang:", url); }
+  };
+  document.getElementById("duplicate").onclick = async (e) => {
+    if (!(await confirmBox(`"${item.title}" dan nusxa olinsinmi? Nusxa sizning nomingizda saqlanadi va uni o'zgartira olasiz.`, { ok: "Nusxa olish" }))) return;
+    e.target.disabled = true;
+    try {
+      const copy = { ...item, id: crypto.randomUUID(), title: item.title + " (nusxa)", created_by: user.email, created_at: new Date().toISOString() };
+      for (const f of item.files || []) await api.putFile(copy.id, f.path, await api.getFile(item.id, f.path));
+      const saved = await api.saveItem(copy);
+      toast("Nusxa olindi");
+      location.hash = `#/item/${saved.id}`;
+    } catch (err) { toast("Xatolik: " + err.message, true); e.target.disabled = false; }
+  };
+  document.getElementById("del")?.addEventListener("click", async () => {
+    if (!(await confirmBox(`"${item.title}" o'chirilsinmi? Fayllari ham o'chadi.`, { ok: "O'chirish", danger: true }))) return;
+    const timer = setTimeout(async () => {
+      pendingDelete.delete(item.id);
+      try { await api.deleteItem(item); } catch (err) { toast("O'chirib bo'lmadi: " + err.message, true); if (!location.hash.slice(2)) route(); }
+    }, 6000);
+    pendingDelete.set(item.id, timer);
+    location.hash = "#/";
+    toast(`"${item.title}" o'chirildi`, false, { label: "↶ Bekor qilish", run: () => { clearTimeout(timer); pendingDelete.delete(item.id); toast("Qaytarildi"); if (!location.hash.slice(2)) route(); } });
+  });
 }
 
 async function downloadZip(item) {
+  await needZip();
   const zip = new JSZip();
   for (const f of item.files) zip.file(f.path, await api.getFile(item.id, f.path));
   const blob = await zip.generateAsync({ type: "blob" });
@@ -538,6 +741,7 @@ function renderForm(item) {
         <div class="form-actions">
           <button class="btn primary" id="save">Saqlash</button>
           <span id="status" class="muted small"></span>
+          <progress class="upload" id="prog" hidden></progress>
         </div>
       </form>
     </div>`;
@@ -675,8 +879,11 @@ function renderForm(item) {
       }
       row.thumbnail = thumb || "";
 
+      const prog = document.getElementById("prog");
+      if (uploads.length) { prog.hidden = false; prog.max = uploads.length; prog.value = 0; }
       for (let i = 0; i < uploads.length; i++) {
         status.textContent = `Yuklanmoqda ${i + 1}/${uploads.length}…`;
+        prog.value = i;
         await api.putFile(row.id, uploads[i].path, uploads[i].blob);
       }
       const saved = await api.saveItem(row);
@@ -701,6 +908,7 @@ async function renderCode(id) {
   const buffers = {}; // path -> { doc, dirty }
   let current = null;
   const useSW = await swReady();
+  await needEditor();
 
   $app.innerHTML = `
     <div class="code-head">
@@ -755,7 +963,10 @@ async function renderCode(id) {
   async function preview() {
     const pv = document.getElementById("preview");
     pv.classList.add("on");
-    if (useSW) {
+    if (PLAY_ORIGIN) {
+      const overrides = Object.fromEntries(Object.entries(buffers).map(([path, b]) => [path, b.doc.getValue()]));
+      await playHostFrame(pv, item, overrides).catch((err) => toast(err.message, true));
+    } else if (useSW) {
       const cache = await caches.open(PLAY_CACHE);
       await stageBundle({ ...item, files: item.files.filter((f) => !buffers[f.path]) });
       for (const [path, b] of Object.entries(buffers)) {
@@ -856,7 +1067,8 @@ function renderBackup() {
   document.getElementById("export").onclick = async (e) => {
     e.target.disabled = true;
     try {
-      const items = await api.listItems();
+      await needZip();
+      const items = await api.listItems({ full: true });
       const zip = new JSZip();
       zip.file("items.json", JSON.stringify(items, null, 2));
       let n = 0;
@@ -877,6 +1089,7 @@ function renderBackup() {
     const file = e.target.files[0];
     if (!file) return;
     try {
+      await needZip();
       const zip = await JSZip.loadAsync(file);
       const items = JSON.parse(await zip.file("items.json").async("string"));
       const existing = new Set((await api.listItems()).map((i) => i.id));

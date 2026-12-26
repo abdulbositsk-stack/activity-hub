@@ -1,14 +1,15 @@
 // Connection to the Activity Hub Supabase project (same login as Activity Hub).
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../../js/config.js";
+import { createClient } from "../../js/supabase-lib.js";
 
-let sb = null;
+let sb = null, sbP = null;
 // The real backend asks teachers to log in (test doubles leave this out).
 export const requiresLogin = true;
 export async function client() {
   if (!SUPABASE_URL) return null;
   if (!sb) {
-    const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/+esm");
-    sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    sbP = sbP || createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    sb = await sbP;
   }
   return sb;
 }

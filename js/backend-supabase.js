@@ -1,12 +1,12 @@
 // Haqiqiy rejim: Supabase (login, baza, fayllar).
 import { SUPABASE_URL, SUPABASE_ANON_KEY, STORAGE_BUCKET } from "./config.js";
+import { createClient } from "./supabase-lib.js";
 
 let sb;
 export const isDemo = false;
 
 export async function init() {
-  const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/+esm");
-  sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  sb = await createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   // Magic link orqali qaytganda sessiyani o'qib olish
   await sb.auth.getSession();
   if (/access_token|error_description/.test(location.hash)) history.replaceState(null, "", location.pathname + "#/");
@@ -51,8 +51,10 @@ export async function signOut() {
   await sb.auth.signOut();
 }
 
-export async function listItems() {
-  return check(await sb.from("items").select("*").order("updated_at", { ascending: false }));
+// Katalog uchun fayllar ro'yxatisiz (tezroq). Zaxira uchun { full: true }.
+const LIST_COLS = "id,title,description,category,subject,grade,tags,kind,source,url,entry,thumbnail,created_by,created_at,updated_at";
+export async function listItems({ full = false } = {}) {
+  return check(await sb.from("items").select(full ? "*" : LIST_COLS).order("updated_at", { ascending: false }));
 }
 
 export async function getItem(id) {

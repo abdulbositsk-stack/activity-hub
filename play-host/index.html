@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Activity</title>
+<style>html,body{height:100%;margin:0;font:16px system-ui,sans-serif;background:#f6f8fb;color:#475569}body{display:grid;place-items:center}.s{width:34px;height:34px;border:4px solid #cbd5e1;border-top-color:#0d9488;border-radius:50%;animation:r .8s linear infinite;margin:0 auto 12px}@keyframes r{to{transform:rotate(360deg)}}</style>
+</head>
+<body>
+<div><div class="s"></div><span id="m">Loading…</span></div>
+<script>
+// Activity player for Activity Hub. The Hub sends an activity's files here,
+// they are cached on this separate origin and opened from /play/<id>/.
+// Only these sites may send files:
+const ALLOWED = ["https://abdulbositsk-stack.github.io", "http://localhost:8770"];
+const hub = window.parent !== window ? window.parent : window.opener;
+const say = (t) => (document.getElementById("m").textContent = t);
+const safe = (s) => String(s).split("/").map(encodeURIComponent).join("/");
+if (!hub || !("serviceWorker" in navigator)) say("This page opens activities from Activity Hub.");
+else {
+  navigator.serviceWorker.register("sw.js", { scope: "/" }).then(() => navigator.serviceWorker.ready).then(() => {
+    window.addEventListener("message", async (e) => {
+      if (!ALLOWED.includes(e.origin) || e.source !== hub || e.data?.type !== "stage") return;
+      const { id, entry, files } = e.data;
+      if (!/^[\w-]+$/.test(id)) return;
+      try {
+        const cache = await caches.open("play");
+        for (const k of await cache.keys()) if (new URL(k.url).pathname.startsWith("/play/" + id + "/")) await cache.delete(k);
+        await Promise.all(files.map((f) => cache.put(location.origin + "/play/" + id + "/" + safe(f.path), new Response(f.buf, { headers: { "content-type": f.type } }))));
+        location.replace("/play/" + id + "/" + safe(entry) + (e.data.hash || ""));
+      } catch (err) { say("Could not open the activity: " + err.message); }
+    });
+    let from = location.ancestorOrigins?.[0] || "";
+    try { from = from || new URL(document.referrer).origin; } catch {}
+    (ALLOWED.includes(from) ? [from] : ALLOWED).forEach((o) => { try { hub.postMessage({ type: "play-ready" }, o); } catch {} });
+  }).catch((err) => say("Could not start the player: " + err.message));
+}
+</script>
+</body>
+</html>
