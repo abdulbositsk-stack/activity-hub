@@ -69,3 +69,19 @@ body{border-top:6px solid var(--team,transparent)}
 .jlogo{width:64px;height:64px;margin:0 auto 6px;display:block;filter:drop-shadow(0 8px 20px rgba(13,148,136,.35))}
 .jlogo{width:88px;height:88px;background:#fff;border-radius:22px;padding:6px;box-sizing:border-box}
 .snd-btn{position:fixed;left:10px;top:10px;z-index:5;border:1px solid #33506d;background:transparent;border-radius:10px;padding:4px 8px;font-size:15px;line-height:1.2}
+/* ---------- prize cards (Smart Card, Dollar Card) ---------- */
+.rcard{--w:150px;position:relative;width:var(--w);aspect-ratio:1.586;border-radius:calc(var(--w)*.08);padding:calc(var(--w)*.07);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;overflow:hidden;color:#fff;text-align:left;box-shadow:0 10px 26px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.18);font-family:var(--display,inherit)}
+.rcard.smart{background:radial-gradient(circle at 85% 15%,rgba(255,200,61,.45),transparent 40%),linear-gradient(135deg,#14b8a6,#0f766e 55%,#0b2233)}
+.rcard.dollar{background:radial-gradient(circle at 85% 15%,rgba(255,236,150,.5),transparent 40%),linear-gradient(135deg,#22c55e,#15803d 55%,#064e3b)}
+.rcard .rc-ico{font-weight:900;font-size:calc(var(--w)*.26);line-height:1;color:#ffd75e;text-shadow:0 2px 8px rgba(0,0,0,.35)}
+.rcard b{font-weight:900;font-size:calc(var(--w)*.11);letter-spacing:.06em;text-transform:uppercase}
+.rcard .rc-n{position:absolute;right:calc(var(--w)*.07);bottom:calc(var(--w)*.06);background:#ffd75e;color:#1b1200;border-radius:999px;padding:2px 9px;font-weight:900;font-size:calc(var(--w)*.1)}
+.rcard .rc-shine{position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);transform:translateX(-120%);animation:rcShine 2.8s ease-in-out infinite}
+.rcard.sm{--w:92px}.rcard.lg{--w:210px}.rcard.xl{--w:min(420px,70vw)}
+@keyframes rcShine{0%,55%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.rc-chip{display:inline-flex;align-items:center;gap:2px;border-radius:999px;padding:1px 8px;font-weight:900;font-size:13px;color:#fff;margin:0 2px}
+.rc-chip.smart{background:#0d9488}.rc-chip.dollar{background:#16a34a}
+.rc-chips{margin-top:4px}
+.my-prize{margin:16px 0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.my-prize .rcard{--w:220px;animation:cfIn .8s cubic-bezier(.2,1.4,.4,1) both .4s}
+@keyframes cfIn{0%{transform:scale(.2) rotate(-25deg);opacity:0}100%{transform:none;opacity:1}}

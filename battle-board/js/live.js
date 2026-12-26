@@ -1,6 +1,7 @@
 // Smart Race host (projector) screen. Students join on phones with a PIN (Supabase Realtime).
 import { t, NAMES } from "./i18n.js";
 import * as S from "./store.js";
+import * as R from "./rewards.js";
 import { sfx, playFanfare, stopFanfare, startMusic, stopMusic, duck, toggleMusic, isMusicOn, TRACKS } from "./audio.js";
 import { $, $$, esc, toast, confirmBox, exampleHtml, modal, logoHtml } from "./ui.js";
 import { TILES, TEAMS, channelName, scoreFor, checkTyped, orderWords, scramble, normText, badName, joinLink, joinShown } from "./live-common.js";
@@ -18,10 +19,10 @@ const READY_MS = 3000;
 export function openLive(quiz) {
   const all = S.liveQuestions(quiz, { gapAsType: true, fixAsOrder: true });
   if (!all.length) return toast(t("liveNoQs"));
-  const o = { mode: settings.liveMode || "solo", teams: settings.liveTeams || 2, timer: quiz.timer || settings.timer || 20, gapAsType: settings.liveGap !== false, fixAsOrder: settings.liveFix !== false, shuffle: !!settings.liveShuffle, media: settings.liveMedia !== false, music: settings.music in TRACKS || settings.music === "off" ? settings.music : "arenaRush" };
+  const o = { mode: settings.liveMode || "solo", teams: settings.liveTeams || 2, timer: quiz.timer || settings.timer || 20, gapAsType: settings.liveGap !== false, fixAsOrder: settings.liveFix !== false, shuffle: !!settings.liveShuffle, media: settings.liveMedia !== false, music: settings.music in TRACKS || settings.music === "off" ? settings.music : "arenaRush", prizes: R.loadPrizes(settings.prizes) };
   modal((box, close) => {
     const count = () => S.liveQuestions(quiz, o).length;
-    const draw = () => {
+    let draw = () => {
       const qs = S.liveQuestions(quiz, o), n = (k) => qs.filter((q) => q.type === k).length;
       box.innerHTML = `<h2>📱 ${esc(NAMES.live)} · ${esc(quiz.title)}</h2>
       <div class="grid g2">
@@ -36,19 +37,24 @@ export function openLive(quiz) {
         <label class="switch" style="margin-top:10px"><span><b>${esc(t("lvShuffle"))}</b></span><input type="checkbox" data-o="shuffle" ${o.shuffle ? "checked" : ""}></label>
         <label class="switch" style="margin-top:10px"><span><b>🖼 ${esc(t("lvMedia"))}</b><small>${esc(t("lvMediaDesc"))}</small></span><input type="checkbox" data-o="media" ${o.media ? "checked" : ""}></label>
       </div>
+      <h3 style="margin:18px 0 6px">🏆 ${esc(t("prizes"))}</h3>
+      <p class="tiny muted" style="margin:0 0 10px">${esc(t("prizesHint"))}</p>
+      ${R.prizeSetupHtml(o.prizes, { streak: false })}
       <div class="row" style="margin-top:14px"><span class="tag">${count()} ${esc(t("questions"))}</span>
         ${n("mc") ? `<span class="tag">☰ ${n("mc")}</span>` : ""}${n("tf") ? `<span class="tag">◐ ${n("tf")}</span>` : ""}${n("type") ? `<span class="tag">⌨ ${n("type")}</span>` : ""}${n("order") ? `<span class="tag">⇄ ${n("order")}</span>` : ""}</div>
       <div class="row" style="margin-top:20px;justify-content:flex-end"><button class="btn ghost" data-x="cancel">${esc(t("cancel"))}</button><button class="btn gold lg" data-x="go" ${count() ? "" : "disabled"}>▶ ${esc(t("lvOpenLobby"))}</button></div>`;
     };
+    const redraw = draw;
+    draw = () => { redraw(); R.bindPrizeSetup(box, o.prizes); };
     draw();
     box.addEventListener("click", (e) => {
-      const b = e.target.closest(".seg button");
+      const b = e.target.closest(".seg[data-k] button");
       if (b) { const k = b.closest(".seg").dataset.k; o[k] = k === "mode" ? b.dataset.v : +b.dataset.v; draw(); return; }
       const x = e.target.closest("[data-x]")?.dataset.x;
       if (x === "cancel") close();
       if (x === "go") {
         o.music = $("#lvMusic", box).value;
-        updateSettings({ liveMode: o.mode, liveTeams: o.teams, liveGap: o.gapAsType, liveFix: o.fixAsOrder, liveShuffle: o.shuffle, liveMedia: o.media, music: o.music });
+        updateSettings({ liveMode: o.mode, liveTeams: o.teams, liveGap: o.gapAsType, liveFix: o.fixAsOrder, liveShuffle: o.shuffle, liveMedia: o.media, music: o.music, prizes: { ...o.prizes, streak: settings.prizes?.streak ?? true } });
         close(); startLobby(quiz, o);
       }
     });
@@ -173,6 +179,7 @@ function renderLobby() {
         <button class="btn gold lg" data-l="start" ${players.length ? "" : "disabled"}>▶ ${esc(t("startGame"))}</button></div></div>
       ${list}
       <div class="row tiny muted" style="justify-content:center;gap:16px"><span>${L.qs.length} ${esc(t("questions"))}</span><span>⏱ ${L.o.timer}s</span><span>${L.teams ? "👥 " + esc(t("lvTeams")) : "👤 " + esc(t("lvSolo"))}</span></div>
+      ${R.hasPrizes(L.o.prizes) ? `<div class="lobby-prizes"><b>🏆 ${esc(t("prizesToday"))}</b>${L.o.prizes.places.map((x, i) => x.type ? `<span>${["🥇", "🥈", "🥉"][i]} ${R.cardHtml(x.type, { n: x.n, size: "sm" })}</span>` : "").join("")}</div>` : ""}
     </div></div>`, "is-lobby");
 }
 
@@ -314,9 +321,10 @@ function renderScores() {
 function finish() {
   clearInterval(L.timer); clearTimeout(L.readyT); L.phase = "end"; stopMusic(); duck(false);
   const r = ranked(), ts = teamScores(), results = {};
-  r.forEach((p, i) => (results[p.id] = { rank: i + 1, score: p.score, correct: p.correct, team: p.team }));
+  const P = L.o.prizes, prizeFor = (k) => (R.hasPrizes(P) && P.places[k]?.type ? { type: P.places[k].type, n: P.places[k].n } : null);
+  r.forEach((p, i) => (results[p.id] = { rank: i + 1, score: p.score, correct: p.correct, team: p.team, prize: ts ? null : prizeFor(i) }));
   L.lastEnd = { podium: r.slice(0, 3).map((p) => ({ name: p.name, score: p.score })), results, total: L.log.length,
-    teams: ts && ts.map((x, k) => ({ i: x.i, rank: k + 1, score: x.score, name: x.name, emoji: x.emoji })) };
+    teams: ts && ts.map((x, k) => ({ i: x.i, rank: k + 1, score: x.score, name: x.name, emoji: x.emoji, prize: prizeFor(k) })) };
   send("end", L.lastEnd);
   L.report = { title: L.quiz.title, date: new Date().toISOString(), mode: L.o.mode, teams: L.teams?.map((x) => ({ name: x.name })),
     players: r.map((p) => ({ id: p.id, name: p.name, team: p.team })), questions: L.log, scores: Object.fromEntries(r.map((p) => [p.id, p.score])) };
@@ -325,13 +333,14 @@ function finish() {
     players: r.length, hardest: L.log.filter((x) => r.length && Object.values(x.answers).filter((a) => a.ok).length / r.length < 0.5).map((x) => [x.prompt, x.text].filter(Boolean).join(" ")).slice(0, 5),
     report: L.report });
   const winners = ts ? ts.map((x) => ({ name: `${x.emoji} ${x.name}`, score: x.score })) : r.map((p) => ({ name: p.name, score: p.score }));
-  const pod = (p, cls) => p ? `<div class="pod ${cls}"><div class="nm">${esc(p.name)}</div><div class="block">${p.score}</div></div>` : "";
+  const pod = (p, cls, k) => p ? `<div class="pod ${cls}">${R.podiumPrizeHtml(P, k)}<div class="nm">${esc(p.name)}</div><div class="block">${p.score}</div></div>` : "";
   root().innerHTML = shell(`<div class="win-card" style="margin:auto"><div class="trophy">🏆</div><div class="muted" style="letter-spacing:3px;font-weight:800">${esc(t("winner").toUpperCase())}</div><h2>${esc(winners[0]?.name || "")}</h2>
-    <div class="podium">${pod(winners[1], "p2")}${pod(winners[0], "p1")}${pod(winners[2], "p3")}</div>
+    <div class="podium">${pod(winners[1], "p2", 1)}${pod(winners[0], "p1", 0)}${pod(winners[2], "p3", 2)}</div>
     ${ts ? `<div class="rest">${r.slice(0, 5).map((p, k) => `<div><span>${k + 1}. ${L.teams[p.team].emoji} ${esc(p.name)}</span><b>${p.score}</b></div>`).join("")}</div>`
       : `<div class="rest">${r.slice(3, 10).map((p, k) => `<div><span>${k + 4}. ${esc(p.name)}</span><b>${p.score}</b></div>`).join("")}</div>`}
     <div class="row" style="justify-content:center;margin-top:20px">${L.log.length ? `<button class="btn primary lg" data-l="report">📊 ${esc(t("lvReport"))}</button>` : ""}<button class="btn ghost lg" data-l="close">${esc(t("toHome"))}</button></div></div>`);
   sfx("drumroll"); setTimeout(() => { sfx("winner"); if (settings.musicVolume > 0) setTimeout(playFanfare, 1800); }, 1450);
+  R.playPodiumPrizes(P, winners.length);
   if (settings.confetti) { confetti(160); setTimeout(() => confetti(120), 1400); }
 }
 async function close(force) {
@@ -356,7 +365,7 @@ document.addEventListener("click", async (e) => {
   const m = e.target.closest("[data-move]");
   if (m && L.phase === "lobby") { const p = L.players.get(m.dataset.move); if (p) { p.team = (p.team + 1) % L.teams.length; send("teams", teamsPayload()); renderLobby(); } return; }
   const a = e.target.closest("[data-l]")?.dataset.l; if (!a) return;
-  if (a === "start") startQuestion(0);
+  if (a === "start") { if (L.phase !== "lobby" || L.starting) return; L.starting = true; R.showcase(L.o.prizes, () => { if (L) startQuestion(0); }); }
   if (a === "balance") { rebalance(); renderLobby(); }
   if (a === "skip") reveal();
   if (a === "addtime" && L.phase === "question") { L.durationMs += 10000; send("question", questionPayload()); drawRing(); }

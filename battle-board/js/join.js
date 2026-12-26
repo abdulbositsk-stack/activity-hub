@@ -10,7 +10,7 @@ const TXT = {
     lost: "Connection lost. Reconnecting…", playAgain: "Join another game", team: "Your team", teamRank: "Team place",
     getReady: "Get ready…", typeHere: "Type your answer", send: "Send", tapOrder: "Tap the words in the right order", clear: "Clear",
     install: "Add Smart Race to your home screen to join faster next time.", installBtn: "Add", installIos: "Tap Share, then “Add to Home Screen”.",
-    pickTeam: "Choose your team", taken: "taken", buzz: "BUZZ!", buzzWait: "Wait for the question…", buzzFirst: "You were first!", buzzAnswer: "Say your answer now",
+    prize: "Your prize", pickTeam: "Choose your team", taken: "taken", buzz: "BUZZ!", buzzWait: "Wait for the question…", buzzFirst: "You were first!", buzzAnswer: "Say your answer now",
     buzzLate: "was first", buzzOut: "Your team already answered", captain: "Team captain", buzzLocked: "Buzzers locked" },
   uz: { pin: "O‘yin PIN kodi", name: "Ismingiz", enter: "Kirish", join: "Qo‘shilish", noGame: "Bu PIN bilan o‘yin topilmadi. Ekrandagi PIN kodni tekshiring.", needName: "Ismingizni yozing.",
     badName: "Boshqa ism tanlang.", connecting: "Ulanmoqda…", youreIn: "Siz o‘yindasiz!", look: "Katta ekranga qarang. O‘yin tez orada boshlanadi.", sent: "Javob yuborildi!", wait: "Boshqalarni kuting…",
@@ -19,7 +19,7 @@ const TXT = {
     lost: "Aloqa uzildi. Qayta ulanmoqda…", playAgain: "Boshqa o‘yinga qo‘shilish", team: "Jamoangiz", teamRank: "Jamoa o‘rni",
     getReady: "Tayyorlaning…", typeHere: "Javobingizni yozing", send: "Yuborish", tapOrder: "So‘zlarni to‘g‘ri tartibda bosing", clear: "Tozalash",
     install: "Keyingi safar tezroq kirish uchun Smart Race’ni bosh ekranga qo‘shing.", installBtn: "Qo‘shish", installIos: "“Ulashish” → “Bosh ekranga qo‘shish” ni bosing.",
-    pickTeam: "Jamoangizni tanlang", taken: "band", buzz: "BOS!", buzzWait: "Savolni kuting…", buzzFirst: "Siz birinchisiz!", buzzAnswer: "Javobni ayting",
+    prize: "Sovg‘angiz", pickTeam: "Jamoangizni tanlang", taken: "band", buzz: "BOS!", buzzWait: "Savolni kuting…", buzzFirst: "Siz birinchisiz!", buzzAnswer: "Javobni ayting",
     buzzLate: "birinchi bo‘ldi", buzzOut: "Jamoangiz allaqachon javob berdi", captain: "Jamoa sardori", buzzLocked: "Tugmalar yopiq" },
 };
 let lang = "en";
@@ -150,10 +150,12 @@ function renderEnd(e) {
   const mine = e.results?.[me.id], myTeam = e.teams?.find((x) => x.i === state.myTeam);
   const rank = myTeam ? myTeam.rank : mine?.rank;
   const medal = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : "🎉";
+  const prize = myTeam ? myTeam.prize : mine?.prize;
+  const prizeHtml = prize?.type ? `<div class="my-prize"><div class="muted">🎁 ${esc(T("prize"))}</div><div class="rcard ${prize.type === "dollar" ? "dollar" : "smart"}"><span class="rc-shine"></span><span class="rc-ico">${prize.type === "dollar" ? "$" : "★"}</span><b>${prize.type === "dollar" ? "Dollar Card" : "Smart Card"}</b>${prize.n > 1 ? `<span class="rc-n">×${prize.n}</span>` : ""}</div></div>` : "";
   app.innerHTML = `<div class="center"><div class="muted">${esc(T("end"))}</div><div style="font-size:72px">${medal}</div>${teamBadge()}
     ${myTeam ? `<div class="big">${esc(T("teamRank"))}: #${myTeam.rank}</div>` : ""}
     ${mine ? `<div class="${myTeam ? "" : "big"}">${esc(T("place"))}: #${mine.rank}</div><div class="pill">${mine.score} ${esc(T("pts"))} · ✓ ${mine.correct}/${e.total}</div>` : ""}
-    <div class="muted">${esc(T("thanks"))}</div><button class="btn" id="again" style="margin-top:20px">${esc(T("playAgain"))}</button>${installHint()}</div>`;
+    ${prizeHtml}<div class="muted">${esc(T("thanks"))}</div><button class="btn" id="again" style="margin-top:20px">${esc(T("playAgain"))}</button>${installHint()}</div>`;
   document.getElementById("again").onclick = restart; bindInstall();
 }
 function tickLeft() {
@@ -213,7 +215,8 @@ async function connect() {
     render();
   });
   ch.on("broadcast", { event: "reveal" }, ({ payload }) => { clearInterval(state.timer); state.view = "reveal"; render(payload); });
-  ch.on("broadcast", { event: "end" }, ({ payload }) => { clearInterval(state.timer); state.view = "end"; render(payload); snd(payload?.results?.[me.id]?.rank === 1 ? "winner" : "leader"); sessionStorage.removeItem("sq.me"); });
+  ch.on("broadcast", { event: "end" }, ({ payload }) => { clearInterval(state.timer); state.view = "end"; render(payload); const myRes = payload?.results?.[me.id], myT = payload?.teams?.find((x) => x.i === state.myTeam), pz = (myT || myRes)?.prize;
+    snd(myRes?.rank === 1 || myT?.rank === 1 ? "winner" : "leader"); if (pz?.type) setTimeout(() => snd(pz.type === "dollar" ? "cash" : "cardWin"), 1600); sessionStorage.removeItem("sq.me"); });
   ch.on("broadcast", { event: "kick" }, ({ payload }) => { if (payload.id === me.id) { leave(); if (payload.reason === "name") { me.name = ""; saveMe(); } state.view = "kicked"; render(payload.reason); } });
   // Battle Board buzzer events
   ch.on("broadcast", { event: "bteams" }, ({ payload }) => {
