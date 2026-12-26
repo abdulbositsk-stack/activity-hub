@@ -40,6 +40,16 @@ Agar bazani muqova rasmlari qo'shilishidan oldin sozlagan bo'lsangiz, Supabase �
 alter table public.items add column if not exists thumbnail text;
 ```
 
+### Egalik qoidalari (har kim o'z materialini o'zgartiradi)
+Supabase → SQL Editor'da `supabase/ownership.sql` ni ishga tushiring. Shundan keyin materialni faqat
+uni qo'shgan ustoz yoki admin tahrirlaydi va o'chiradi. Ko'rish hamma ustozlar uchun ochiq qoladi.
+Supabase → Authentication → Sign In / Providers → Email'da **Confirm email** yoqilgan bo'lsin.
+
+### Yuklangan o'yinlar uchun alohida sayt (xavfsizlik)
+HTML/ZIP o'yinlar Hub bilan bir manzilda ochilsa, o'yin kodi ustozning login sessiyasini o'qiy oladi.
+Buning oldini olish uchun `play-host` papkasini alohida sayt qilib joylang (masalan, app.netlify.com/drop
+ga papkani tashlang) va uning manzilini `js/config.js` dagi `PLAY_ORIGIN` ga yozing.
+
 ## Netlify/Vercel'dagi o'yinni tahrirlanadigan qilish
 Havola sifatida qo'shilgan o'yinni faqat ko'rish mumkin. Kodini tahrirlash uchun:
 - **Netlify**: Site → Deploys → oxirgi deploy → **Download** (ZIP) → Activity Hub'ga ZIP sifatida yuklang.
