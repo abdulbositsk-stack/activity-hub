@@ -65,6 +65,10 @@ const FX = {
   drumroll: () => { for (let i = 0; i < 26; i++) noise(i * 0.055, 0.06, { vol: 0.05 + i * 0.004, freq: 180 + i * 6, q: 1.2, type: "lowpass" }); tone(98, 1.4, 0.5, { type: "sine", vol: 0.25 }); noise(1.4, 0.5, { vol: 0.12, freq: 5000, q: 0.6 }); },
   sent: () => { tone(880, 0, 0.07, { type: "triangle", vol: 0.14 }); tone(1320, 0.06, 0.1, { type: "triangle", vol: 0.12 }); },
   buzz: () => { tone(220, 0, 0.18, { type: "sawtooth", vol: 0.12 }); tone(330, 0, 0.18, { type: "square", vol: 0.06 }); },
+  cardWin: () => { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, i * 0.06, 0.4, { type: "triangle", vol: 0.14 })); chord([2637, 3136], 0.26, 0.6, { vol: 0.05 }); for (let i = 0; i < 8; i++) noise(0.1 + i * 0.06, 0.1, { vol: 0.04, freq: 7000 + Math.random() * 3000, q: 6 }); },
+  cash: () => { noise(0, 0.08, { vol: 0.14, freq: 2500, q: 1.5 }); tone(1568, 0.08, 0.5, { type: "square", vol: 0.05 }); tone(2093, 0.08, 0.6, { type: "triangle", vol: 0.12 }); tone(2637, 0.14, 0.7, { type: "sine", vol: 0.1 }); for (let i = 0; i < 6; i++) noise(0.18 + i * 0.05, 0.08, { vol: 0.05, freq: 5000 + i * 600, q: 8 }); },
+  prizeShow: () => { [392, 523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.07, 0.6, { type: "sine", vol: 0.1 })); chord([523, 784, 1047], 0.55, 1.4, { type: "triangle", vol: 0.08 }); noise(0.5, 1.2, { vol: 0.04, freq: 8000, q: 0.5 }); },
+  streak: () => { noise(0, 0.5, { vol: 0.1, freq: 1200, q: 0.6 }); [440, 554, 659, 880].forEach((f, i) => tone(f, 0.1 + i * 0.05, 0.25, { type: "sawtooth", vol: 0.05 })); },
   join: () => { tone(988, 0, 0.1, { vol: 0.15 }); tone(1319, 0.08, 0.18, { vol: 0.15 }); },
   winner: () => {
     const seq = [[523, 0], [523, 0.15], [523, 0.3], [659, 0.45], [784, 0.75], [659, 0.95], [784, 1.1]];
