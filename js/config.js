@@ -9,4 +9,4 @@ export const TELEGRAM_URL = "https://t.me/Activity_hub";
 
 // Yuklangan HTML/ZIP o'yinlar ochiladigan alohida sayt (play-host papkasi, README'ga qarang).
 // To'ldirilsa, o'yinlar Hub'dagi loginni o'qiy olmaydi. Bo'sh bo'lsa, eski usulda ochiladi.
-export const PLAY_ORIGIN = "";
+export const PLAY_ORIGIN = "https://joyful-chimera-2c252a.netlify.app";

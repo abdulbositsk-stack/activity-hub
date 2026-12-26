@@ -48,7 +48,7 @@ Supabase → Authentication → Sign In / Providers → Email'da **Confirm email
 ### Yuklangan o'yinlar uchun alohida sayt (xavfsizlik)
 HTML/ZIP o'yinlar Hub bilan bir manzilda ochilsa, o'yin kodi ustozning login sessiyasini o'qiy oladi.
 Buning oldini olish uchun `play-host` papkasini alohida sayt qilib joylang (masalan, app.netlify.com/drop
-ga papkani tashlang) va uning manzilini `js/config.js` dagi `PLAY_ORIGIN` ga yozing.
+ga papkani tashlang) va uning manzilini (hozir: https://joyful-chimera-2c252a.netlify.app) `js/config.js` dagi `PLAY_ORIGIN` ga yozing.
 
 ## Netlify/Vercel'dagi o'yinni tahrirlanadigan qilish
 Havola sifatida qo'shilgan o'yinni faqat ko'rish mumkin. Kodini tahrirlash uchun:
