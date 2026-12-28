@@ -552,3 +552,13 @@ html.theme-bright .game{background:radial-gradient(1000px 600px at 15% 0%,rgba(2
 .lobby-prizes{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:10px}
 .lobby-prizes span{display:flex;align-items:center;gap:6px;font-size:22px}
 @media (prefers-reduced-motion:reduce){.rcard .rc-shine,.ps-place,.cf-wrap,.pod-prize{animation:none}}
+/* tie-break */
+.tiebreak .tb-card{width:min(980px,96vw);max-height:96vh;overflow:auto}
+.tb-title{font:900 clamp(40px,6vw,72px)/1 var(--display);color:var(--gold);animation:fxPop .8s cubic-bezier(.2,.9,.2,1)}
+.tb-teams{display:flex;gap:16px;justify-content:center;align-items:center;flex-wrap:wrap;margin:12px 0 6px;font:800 clamp(22px,3vw,34px) var(--display)}
+.tb-teams b{color:var(--gold);font-size:.8em}
+.tb-stage{margin:14px auto;min-height:0;padding:18px}
+.tb-win,.tb-more{justify-content:center;flex-wrap:wrap;gap:10px;margin-top:12px}
+.tb-note{font-weight:800;margin-top:-4px}
+.overlay.tiebreak{background:radial-gradient(circle at 50% 30%,#0f3a48,#050b14 70%)}
+.tiebreak .tb-teams span{color:#fff}

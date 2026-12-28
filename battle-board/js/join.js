@@ -3,7 +3,7 @@ import { TILES, channelName, badName } from "./live-common.js";
 import { sfx } from "./audio.js";
 
 const TXT = {
-  en: { pin: "Game PIN", name: "Your name", enter: "Enter", join: "Join", noGame: "No game found with this PIN. Check the PIN on the screen.", needName: "Type your name.",
+  en: { pin: "Game PIN", name: "Your name", enter: "Enter", join: "Join", noGame: "No game found with this PIN. Check the PIN on the screen.", needName: "Type your name.", rename: "Change my name",
     badName: "Please choose a different name.", connecting: "Connecting…", youreIn: "You're in!", look: "Look at the big screen. The game starts soon.", sent: "Answer sent!", wait: "Wait for the others…",
     correct: "Correct!", wrong: "Not quite", noAnswer: "Time's up", answerWas: "Correct answer", rank: "Place", pts: "points", streak: "in a row",
     end: "Game over", place: "You finished", thanks: "Well played!", kicked: "The teacher removed you from this game.", kickedName: "This name is not allowed. Join again with your real name.",
@@ -12,7 +12,7 @@ const TXT = {
     install: "Add Smart Race to your home screen to join faster next time.", installBtn: "Add", installIos: "Tap Share, then “Add to Home Screen”.",
     prize: "Your prize", pickTeam: "Choose your team", taken: "taken", buzz: "BUZZ!", buzzWait: "Wait for the question…", buzzFirst: "You were first!", buzzAnswer: "Say your answer now",
     buzzLate: "was first", buzzOut: "Your team already answered", captain: "Team captain", buzzLocked: "Buzzers locked" },
-  uz: { pin: "O‘yin PIN kodi", name: "Ismingiz", enter: "Kirish", join: "Qo‘shilish", noGame: "Bu PIN bilan o‘yin topilmadi. Ekrandagi PIN kodni tekshiring.", needName: "Ismingizni yozing.",
+  uz: { pin: "O‘yin PIN kodi", name: "Ismingiz", enter: "Kirish", join: "Qo‘shilish", noGame: "Bu PIN bilan o‘yin topilmadi. Ekrandagi PIN kodni tekshiring.", needName: "Ismingizni yozing.", rename: "Ismni o‘zgartirish",
     badName: "Boshqa ism tanlang.", connecting: "Ulanmoqda…", youreIn: "Siz o‘yindasiz!", look: "Katta ekranga qarang. O‘yin tez orada boshlanadi.", sent: "Javob yuborildi!", wait: "Boshqalarni kuting…",
     correct: "To‘g‘ri!", wrong: "Noto‘g‘ri", noAnswer: "Vaqt tugadi", answerWas: "To‘g‘ri javob", rank: "O‘rin", pts: "ball", streak: "ketma-ket",
     end: "O‘yin tugadi", place: "Sizning o‘rningiz", thanks: "Barakalla!", kicked: "Ustoz sizni bu o‘yindan chiqardi.", kickedName: "Bu ismga ruxsat yo‘q. Haqiqiy ismingiz bilan qayta kiring.",
@@ -60,24 +60,29 @@ function render(extra) {
       <input class="input" id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="${esc(T("pin"))}" value="${esc(me.pin)}">
       <button class="btn" id="go">${esc(T("enter"))}</button><div class="err">${esc(extra || "")}</div>${installHint()}</div>`;
     const go = () => { const p = document.getElementById("pin").value.replace(/\D/g, ""); if (p.length !== 6) return; me.pin = p; saveMe(); connect(); };
-    document.getElementById("go").onclick = go; document.getElementById("pin").onkeydown = (e) => e.key === "Enter" && go();
+    document.getElementById("go").onclick = go; document.getElementById("pin").onkeydown = (e) => { if (e.key === "Enter") go(); };
     document.getElementById("pin").focus(); bindInstall();
   } else if (v === "name") {
     app.innerHTML = `<div class="center"><img class="jlogo" src="img/mode-race.png" alt=""><div class="logo">Smart <span>Race</span></div><div class="muted">PIN ${esc(me.pin)}</div>
-      <input class="input" id="nm" maxlength="20" autocomplete="off" placeholder="${esc(T("name"))}" value="${esc(me.name)}">
+      <input class="input" id="nm" maxlength="20" autocomplete="off" placeholder="${esc(T("name"))}" value="${esc(state.draft ?? me.name)}">
       <button class="btn" id="go">${esc(T("join"))}</button><div class="err" id="err">${esc(extra || "")}</div></div>`;
     const go = () => {
       const n = document.getElementById("nm").value.replace(/\s+/g, " ").trim();
       if (!n) return (document.getElementById("err").textContent = T("needName"));
       if (badName(n)) return (document.getElementById("err").textContent = T("badName"));
-      me.name = n.slice(0, 20); saveMe(); trackMe();
+      me.name = n.slice(0, 20); state.draft = null; saveMe(); trackMe();
     };
-    document.getElementById("go").onclick = go; document.getElementById("nm").onkeydown = (e) => e.key === "Enter" && go();
-    document.getElementById("nm").focus();
+    const nm = document.getElementById("nm");
+    // Keep what the student typed if the screen is drawn again (reconnect, language switch).
+    nm.oninput = () => (state.draft = nm.value);
+    document.getElementById("go").onclick = go; nm.onkeydown = (e) => { if (e.key === "Enter") go(); };
+    nm.focus(); nm.setSelectionRange(nm.value.length, nm.value.length);
   } else if (v === "wait") {
     app.innerHTML = `<div class="center"><div class="spinner"></div><div class="muted">${esc(extra || T("connecting"))}</div></div>`;
   } else if (v === "lobby") {
-    app.innerHTML = `<div class="center"><div class="big">${esc(T("youreIn"))}</div><div class="name-tag">${esc(me.name)}</div>${teamBadge()}<div class="muted">${esc(T("look"))}</div></div>`;
+    app.innerHTML = `<div class="center"><div class="big">${esc(T("youreIn"))}</div><div class="name-tag">${esc(me.name)}</div>${teamBadge()}<div class="muted">${esc(T("look"))}</div>
+      <button class="btn ghost sm" id="rename">✏️ ${esc(T("rename"))}</button></div>`;
+    document.getElementById("rename").onclick = () => { state.draft = me.name; me.name = ""; saveMe(); ch?.track({ joining: true }); state.view = "name"; render(); };
   } else if (v === "question") renderQuestion();
   else if (v === "reveal") renderReveal(extra);
   else if (v === "end") renderEnd(extra);
@@ -113,7 +118,7 @@ function renderQuestion() {
     const inp = document.getElementById("ans");
     inp.oninput = () => (state.typed = inp.value);
     const go = () => { const v = inp.value.trim(); if (!v || state.answered != null) return; state.answered = v; vibrate(30); snd("sent"); send("answer", { id: me.id, idx: q.idx, text: v }); render(); };
-    document.getElementById("send").onclick = go; inp.onkeydown = (e) => e.key === "Enter" && go();
+    document.getElementById("send").onclick = go; inp.onkeydown = (e) => { if (e.key === "Enter") go(); };
     inp.focus();
   } else if (q.type === "order") {
     const left = q.words.map((w, i) => i).filter((i) => !state.picked.includes(i));
@@ -188,7 +193,7 @@ function renderBuzzer() {
 
 /* ---------- connection ---------- */
 async function connect() {
-  state.view = "wait"; render();
+  if (state.view !== "name") { state.view = "wait"; render(); }
   try { const { client: getClient } = await import("./cloud.js"); client = client || (await getClient()); } catch { client = null; }
   if (!client) { state.view = "pin"; return render("Connection unavailable"); }
   leave();
@@ -200,6 +205,8 @@ async function connect() {
     if (first && state.view === "wait") {
       if (kind === "battle") { state.view = "bteam"; send("hello", { id: me.id }); if (me.team != null) send("claim", { id: me.id, team: me.team }); render(); }
       else if (me.name) trackMe(); else { state.view = "name"; render(); }
+    } else if (first && state.view === "name") {
+      // Reconnected while the student is typing: leave the name box alone.
     }
   });
   // Smart Race events
@@ -237,7 +244,11 @@ async function connect() {
       await ch.track({ joining: true });
       setTimeout(() => { if (!hostSeen && state.view === "wait") { leave(); state.view = "pin"; render(T("noGame")); } }, 5000);
     }
-    if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT") && !["pin", "end", "kicked"].includes(state.view)) { state.view = "wait"; render(T("lost")); setTimeout(connect, 2500); }
+    if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT") && !["pin", "end", "kicked"].includes(state.view)) {
+      // On the name screen, reconnect quietly so typing is not interrupted.
+      if (state.view !== "name") { state.view = "wait"; render(T("lost")); }
+      setTimeout(connect, 2500);
+    }
   });
 }
 async function trackMe() {
