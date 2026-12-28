@@ -71,12 +71,13 @@ Deno.serve(async (req) => {
     types.includes("open") && `- "open": teacher checks the answer aloud. Use category "Fill the Gap" (text has ___ and answer is the missing words), "Fix the Mistake" (text has exactly one error, answer is the corrected sentence) or "Use It" (speaking/production task, answer describes what a good answer contains). "options" is [].`,
   ].filter(Boolean).join("\n");
 
-  const prompt = `You are an expert ESL teacher writing questions for a live classroom grammar competition.
+  const makePrompt = (n: number, part: number, parts: number) => `You are an expert ESL teacher writing questions for a live classroom grammar competition.
 
 Grammar topic: ${topic}
 Level: ${LEVELS[level]}
 Learners: ${age}
-Number of questions: ${count}
+Number of questions: ${n}
+${parts > 1 ? `This is set ${part + 1} of ${parts} written at the same time: give this set its own situations and vocabulary (set ${part + 1}: ${["school and friends", "home and family", "travel, food and shopping", "sport, hobbies and nature"][part % 4]}).\n` : ""}
 Allowed question types: ${types.join(", ")} (spread them evenly)
 ${notes ? `Teacher's notes: ${notes}\n` : ""}${avoid.length ? `Do not repeat or closely copy these existing questions:\n${avoid.map((a) => "- " + a).join("\n")}\n` : ""}
 Rules:
@@ -91,42 +92,58 @@ ${typeRules}
 Return ONLY JSON in this exact shape:
 {"title": "short quiz title", "questions": [{"type": "${types.join("|")}", "category": "${CATEGORIES.join("|")}", "prompt": "...", "text": "...", "options": ["..."], "answer": "...", "accept": [], "explanation": "...", "difficulty": 1}]}`;
 
-  // 3) Call Gemini (try the configured model, then fall back)
+  // 3) Write the questions. Big sets are split into parallel smaller requests, which is much faster.
   let lastErr = "", limited = 0;
-  for (const model of key ? MODELS : []) {
-    try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key! },
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.8 } }),
-      });
-      if (r.status === 404) { lastErr = `model ${model} not found`; continue; }
-      const data = await r.json();
-      if (!r.ok) { lastErr = data?.error?.message ?? `HTTP ${r.status}`; if (r.status === 429) limited++; continue; }
-      const text = (data?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
-      const parsed = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ""));
-      const questions = clean(parsed.questions ?? [], types);
-      if (!questions.length) { lastErr = "empty result"; continue; }
-      return json({ title: String(parsed.title ?? topic).slice(0, 120), questions, model });
-    } catch (e) { lastErr = String(e); }
-  }
-  // 4) Backup: Claude (only if the ANTHROPIC_API_KEY secret is set)
-  if (claudeKey) {
-    const model = Deno.env.get("CLAUDE_MODEL") || "claude-haiku-5-5";
-    try {
-      const client = new Anthropic({ apiKey: claudeKey });
-      const msg = await client.messages.create({ model, max_tokens: 16000, messages: [{ role: "user", content: prompt }] });
-      if (msg.stop_reason === "refusal") throw new Error("refused");
-      const text = msg.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join("");
-      const m = text.match(/\{[\s\S]*\}/);
-      const parsed = JSON.parse(m ? m[0] : text);
-      const questions = clean(parsed.questions ?? [], types);
-      if (questions.length) return json({ title: String(parsed.title ?? topic).slice(0, 120), questions, model });
-      lastErr = "claude: empty result";
-    } catch (e) {
-      if (e instanceof Anthropic.RateLimitError) limited++;
-      lastErr = "claude: " + (e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : String(e));
+  type Res = { title: string; questions: Q[]; model: string } | null;
+  const write = async (prompt: string): Promise<Res> => {
+    // 3) Call Gemini (try the configured model, then fall back)
+    for (const model of key ? MODELS : []) {
+      try {
+        // Low thinking makes the reply several times faster; a model that does not take the setting is asked again without it.
+        const ask = (think: boolean) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key! },
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json", temperature: 0.8, ...(think ? { thinkingConfig: { thinkingLevel: "low" } } : {}) } }),
+        });
+        let r = await ask(true);
+        if (r.status === 404) { lastErr = `model ${model} not found`; continue; }
+        let data = await r.json();
+        if (r.status === 400 && /think/i.test(data?.error?.message ?? "")) { r = await ask(false); data = await r.json(); }
+        if (!r.ok) { lastErr = data?.error?.message ?? `HTTP ${r.status}`; if (r.status === 429) limited++; continue; }
+        const text = (data?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
+        const parsed = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ""));
+        const questions = clean(parsed.questions ?? [], types);
+        if (!questions.length) { lastErr = "empty result"; continue; }
+        return { title: String(parsed.title ?? topic).slice(0, 120), questions, model };
+      } catch (e) { lastErr = String(e); }
     }
+    // 4) Backup: Claude (only if the ANTHROPIC_API_KEY secret is set)
+    if (claudeKey) {
+      const model = Deno.env.get("CLAUDE_MODEL") || "claude-haiku-5-5";
+      try {
+        const client = new Anthropic({ apiKey: claudeKey });
+        const msg = await client.messages.create({ model, max_tokens: 8000, output_config: { effort: "low" }, messages: [{ role: "user", content: prompt }] });
+        if (msg.stop_reason === "refusal") throw new Error("refused");
+        const text = msg.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join("");
+        const m = text.match(/\{[\s\S]*\}/);
+        const parsed = JSON.parse(m ? m[0] : text);
+        const questions = clean(parsed.questions ?? [], types);
+        if (questions.length) return { title: String(parsed.title ?? topic).slice(0, 120), questions, model };
+        lastErr = "claude: empty result";
+      } catch (e) {
+        if (e instanceof Anthropic.RateLimitError) limited++;
+        lastErr = "claude: " + (e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : String(e));
+      }
+    }
+    return null;
+  };
+  const parts = Math.ceil(count / 8);
+  const sizes = Array.from({ length: parts }, (_, i) => Math.floor(count / parts) + (i < count % parts ? 1 : 0));
+  const results = (await Promise.all(sizes.map((n, i) => write(makePrompt(n, i, parts))))).filter(Boolean) as NonNullable<Res>[];
+  if (results.length) {
+    const questions = clean(results.flatMap((r) => r.questions), types).slice(0, count);
+    return json({ title: results[0].title, questions, model: results[0].model });
   }
   if (limited) return json({ error: "rate_limit", detail: lastErr }, 429);
   return json({ error: "gemini_failed", detail: lastErr }, 502);
