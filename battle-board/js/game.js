@@ -339,9 +339,14 @@ function drawTimer() {
 async function endGame() { if (await confirmBox(t("confirmEnd"), { okText: t("endGame"), danger: true })) finish(); }
 function finish() {
   if (!g || g.finished) return;
-  g.finished = true; stopTimer(); stopMusic(); BZ.stopBuzzers();
-  const ranked = g.teams.map((x, i) => ({ ...x, i })).sort((a, b) => b.score - a.score);
-  const tie = ranked.length > 1 && ranked[0].score === ranked[1].score;
+  stopTimer(); BZ.stopBuzzers();
+  const top = Math.max(...g.teams.map((x) => x.score));
+  const level = g.teams.map((x, i) => i).filter((i) => g.teams[i].score === top);
+  // Teams level on top: play a sudden-death question first.
+  if (level.length > 1 && g.tbWinner == null && !g.tbSkip) return tieBreak(level);
+  g.finished = true; stopMusic();
+  const ranked = g.teams.map((x, i) => ({ ...x, i })).sort((a, b) => b.score - a.score || (b.i === g.tbWinner) - (a.i === g.tbWinner));
+  const tie = ranked.length > 1 && ranked[0].score === ranked[1].score && g.tbWinner == null;
   if (R.hasPrizes(g.prizes)) ranked.slice(0, 3).forEach((r, k) => { const x = g.prizes.places[k]; if (x.type) { R.addCard(g.teams[r.i], x.type, x.n); r.cards = g.teams[r.i].cards; } });
   S.addHistory({ id: g.id, date: new Date().toISOString(), title: g.quiz.title, mode: "board", teams: ranked.map(({ name, avatar, score, correct, wrong, cards }) => ({ name, avatar, score, correct, wrong, cards })),
     hardest: g.log.filter((l) => l.wrong.length && !l.correct.length).map((l) => l.q).slice(0, 5) });
@@ -351,6 +356,7 @@ function finish() {
   ov.innerHTML = `<div class="win-card"><div class="trophy">🏆</div>
     <div class="muted" style="font-weight:800;letter-spacing:3px">${esc(tie ? t("tie") : t("winner").toUpperCase())}</div>
     <h2>${esc(tie ? ranked.filter((r) => r.score === ranked[0].score).map((r) => r.name).join(" & ") : ranked[0].avatar + " " + ranked[0].name)}</h2>
+    ${g.tbWinner != null ? `<div class="muted tb-note">⚔️ ${esc(t("tbWonBy"))}</div>` : ""}
     <div class="podium">${pod(ranked[1], "p2", 1)}${pod(ranked[0], "p1", 0)}${pod(ranked[2], "p3", 2)}</div>
     ${ranked.some((r) => r.cards && (r.cards.smart || r.cards.dollar)) ? `<div class="win-cards">${ranked.filter((r) => r.cards && (r.cards.smart || r.cards.dollar)).map((r) => `<span>${esc(r.avatar + " " + r.name)} ${R.cardsBadge(r.cards)}</span>`).join("")}</div>` : ""}
     <div class="rest">${ranked.slice(3).map((r, k) => `<div><span>${k + 4}. ${esc(r.avatar + " " + r.name)}</span><b>${r.score}</b></div>`).join("")}</div>
@@ -362,6 +368,60 @@ function finish() {
     const w = e.target.closest("[data-w]")?.dataset.w; if (!w) return;
     ov.remove(); $("#confetti")?.remove(); leaveGame();
     if (w === "again") openSetup(quiz); else location.hash = "#/";
+  };
+}
+
+/* ================= tie-break ================= */
+// A question the board has not shown yet, else any question not used in this tie-break.
+function tieQuestion() {
+  const all = [];
+  g.quiz.categories.forEach((c, ci) => c.questions.forEach((q, qi) => all.push({ q, cat: c.name, key: `${ci}_${qi}` })));
+  g.tbSeen = g.tbSeen || [];
+  const fresh = (x) => !g.tbSeen.includes(x.key), clear = (x) => x.q.type !== "open"; // one right answer is fairer
+  let pool = all.filter((x) => !g.used[x.key] && fresh(x) && clear(x));
+  if (!pool.length) pool = all.filter((x) => fresh(x) && clear(x));
+  if (!pool.length) pool = all.filter(fresh);
+  if (!pool.length) { g.tbSeen = []; pool = all; }
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  g.tbSeen.push(pick.key);
+  return pick;
+}
+function tieBreak(level) {
+  duck(true);
+  const ov = document.createElement("div"); ov.className = "overlay winner tiebreak";
+  document.body.appendChild(ov);
+  let cur = null, shown = false;
+  const draw = () => {
+    const q = cur.q, choice = q.type === "mc" || q.type === "tf";
+    const chips = q.type === "order" ? `<div class="chips">${scramble(orderWords(q.answer), q.answer.length * 31 + 7).map((w) => `<span class="chip">${esc(w)}</span>`).join("")}</div>` : "";
+    const opts = !choice ? chips : `<div class="opts">${q.options.map((o, i) => `<div class="opt ${shown ? (o === q.answer ? "right" : "dim") : ""}"><span class="k">${"ABCDEF"[i]}</span><span>${esc(o)}</span></div>`).join("")}</div>`;
+    ov.innerHTML = `<div class="win-card tb-card">
+      <div class="tb-title">⚔️ ${esc(t("tbTitle"))}</div>
+      <div class="tb-teams">${level.map((i) => `<span>${esc(g.teams[i].avatar + " " + g.teams[i].name)}</span>`).join(`<b>VS</b>`)}</div>
+      <div class="muted">${esc(t("tbHint"))}</div>
+      <div class="stage tb-stage"><span class="tag">${esc(cur.cat)}</span>
+        ${q.prompt ? `<h2 class="prompt">${esc(q.prompt)}</h2>` : ""}
+        ${q.text ? `<div class="example">${exampleHtml(q.text)}</div>` : ""}
+        ${opts}
+        ${shown && !choice ? `<div class="answer"><div class="ans">✓ ${esc(q.answer)}</div></div>` : ""}</div>
+      <div class="row tb-win">${level.map((i) => `<button class="btn gold lg" data-tb="${i}">✓ ${esc(g.teams[i].avatar + " " + g.teams[i].name)}</button>`).join("")}</div>
+      <div class="row tb-more">
+        <button class="btn ghost" data-tbx="show">${esc(shown ? t("tbHide") : t("tbShow"))}</button>
+        <button class="btn ghost" data-tbx="next">↻ ${esc(t("tbNext"))}</button>
+        <button class="btn ghost" data-tbx="skip">${esc(t("tbSkip"))}</button></div></div>`;
+  };
+  const next = () => { cur = tieQuestion(); shown = false; draw(); sfx("open"); };
+  sfx("drumroll"); setTimeout(() => sfx("special"), 300);
+  cur = tieQuestion(); draw();
+  ov.onclick = (e) => {
+    const win = e.target.closest("[data-tb]"), x = e.target.closest("[data-tbx]")?.dataset.tbx;
+    if (win) {
+      const i = +win.dataset.tb; g.tbWinner = i; persist();
+      sfx("correct"); fx("⚔️ " + g.teams[i].avatar + " " + g.teams[i].name, t("tbWonBy"), "ok", 1500);
+      ov.remove(); setTimeout(() => finish(), 1500);
+    } else if (x === "show") { shown = !shown; if (shown) sfx("reveal"); draw(); }
+    else if (x === "next") next();
+    else if (x === "skip") { g.tbSkip = true; ov.remove(); finish(); }
   };
 }
 

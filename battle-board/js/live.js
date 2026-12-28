@@ -80,7 +80,10 @@ async function startLobby(quiz, o) {
     for (const [key, metas] of Object.entries(st)) {
       if (key === "host") continue;
       const m = metas[0]; now.add(key);
-      if (!L.players.has(key) && m?.name && !L.kicked.has(key)) addPlayer(key, m.name);
+      const had = L.players.get(key);
+      // A student changed their name in the lobby: add them again under the new one.
+      if (had && L.phase === "lobby" && m?.name && m.name !== had.raw) { L.players.delete(key); addPlayer(key, m.name); }
+      else if (!had && m?.name && !L.kicked.has(key)) addPlayer(key, m.name);
     }
     L.online = now;
     if (L.phase === "lobby") renderLobby(); else updateCounts();
@@ -106,7 +109,7 @@ function addPlayer(id, rawName) {
   const taken = new Set([...L.players.values()].map((p) => normText(p.name)));
   if (taken.has(normText(name))) { let k = 2; while (taken.has(normText(`${name} ${k}`))) k++; name = `${name} ${k}`; }
   const team = L.teams ? smallestTeam() : null;
-  L.players.set(id, { id, name, team, score: 0, streak: 0, correct: 0 });
+  L.players.set(id, { id, name, raw: rawName, team, score: 0, streak: 0, correct: 0 });
   sfx("join");
   if (L.teams) send("teams", teamsPayload());
 }
