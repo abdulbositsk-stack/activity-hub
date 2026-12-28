@@ -89,7 +89,8 @@ const pendingDelete = new Map();
 function thumbHtml(item) {
   const c = cat(item.category);
   const src = thumbSrc(item);
-  return `<div class="thumb c-${c.id}">${coverHtml(item, c.icon)}${src ? `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}</div>`;
+  const vid = itemVideo(item);
+  return `<div class="thumb c-${c.id}">${coverHtml(item, c.icon)}${src ? `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}${vid ? `<span class="tile-video" data-video="${vid}">▶ Video</span>` : ""}</div>`;
 }
 // Ochilmagan rasmlarni yashiradi (masalan, Drive fayli yopiq bo'lsa)
 document.addEventListener("error", (e) => {
@@ -376,7 +377,9 @@ function renderNoAccess() {
 
 // ---------- video qo'llanmalar ----------
 // Har bir dastur yoki sahifaning videosi: videos/<kalit>-uz.mp4 va videos/<kalit>-en.mp4
-const VIDEO_TITLES = { hub: "Activity Hub", arena: "Grammarland" };
+const VIDEO_TITLES = { hub: "Activity Hub", arena: "Grammarland", lexigo: "LexiGo" };
+// Yuklangan o'yinlar uchun video: nomida shu so'z bo'lsa, video tugmasi chiqadi.
+const itemVideo = (item) => (/lexi\s*go/i.test(item?.title || "") ? "lexigo" : "");
 function openVideo(key, lang = "uz") {
   document.getElementById("video-modal")?.remove();
   const m = document.createElement("div");
@@ -592,6 +595,7 @@ async function renderItem(id) {
       <div class="actions">
         <button class="btn primary" id="fullscreen">⛶ To'liq ekran</button>
         <button class="btn" id="open-new">↗ Yangi oynada</button>
+${itemVideo(item) ? videoBtn(itemVideo(item), "▶ Video qo'llanma") : ""}
         <button class="btn" id="copy-link">🔗 Havolani nusxalash</button>
         ${item.kind === "bundle" ? `<button class="btn" id="download">⬇ ZIP</button>` : ""}
         <button class="btn" id="duplicate">⧉ Nusxa olish</button>
