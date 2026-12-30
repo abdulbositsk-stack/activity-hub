@@ -33,7 +33,7 @@ const EN = {
     ]],
     ["📱", "Smart Race (everyone on phones)", [
       "Press <b>📱 Smart Race</b> on a quiz and choose <b>Everyone for themselves</b> or <b>Teams</b> (the app makes fair teams automatically).",
-      "After typing their name, students pick an <b>animal avatar</b> (🐶 🦊 🐼 …). It shows in the player list, the scoreboard and on the podium. Click a question picture or GIF to show it full screen.",
+      "After typing their name, students pick an <b>animal avatar</b> (🐶 🦊 🐼 …). It shows in the player list, the scoreboard and on the podium. Click a question picture or GIF to show it full screen. Laptop keys: → (or Space/Enter) next, ↑ +10 seconds, ↓ stop answers now. The Next button is in the top-right corner. At the end an <b>award ceremony</b> shows 3rd, 2nd and then 1st place with their prizes.",
       "Students go to the address on the screen (or scan the QR code), type the <b>PIN</b> and their name. No account is needed.",
       "When everyone has joined, press <b>Start game</b>. Each question shows a picture, a timer and answer tiles; students answer on their phones.",
       "Faster correct answers get more points. After each question you see how many chose each answer, then the scoreboard.",
@@ -105,7 +105,7 @@ const UZ = {
     ]],
     ["📱", "Smart Race (hamma telefonda)", [
       "Testdagi <b>📱 Smart Race</b> ni bosing va <b>Har kim o‘zi uchun</b> yoki <b>Jamoalar</b> ni tanlang (ilova adolatli jamoalarni o‘zi tuzadi).",
-      "O‘quvchilar ismini yozgandan keyin o‘ziga <b>hayvon avatarini</b> tanlaydi (🐶 🦊 🐼 …). Avatar ekrandagi ro‘yxatda, reytingda va shohsupada ko‘rinadi. Rasm yoki GIF ustiga bosilsa, butun ekranga kattalashadi.",
+      "O‘quvchilar ismini yozgandan keyin o‘ziga <b>hayvon avatarini</b> tanlaydi (🐶 🦊 🐼 …). Avatar ekrandagi ro‘yxatda, reytingda va shohsupada ko‘rinadi. Rasm yoki GIF ustiga bosilsa, butun ekranga kattalashadi. Noutbuk tugmalari: → (yoki Probel/Enter) keyingisi, ↑ +10 soniya, ↓ javoblarni hozir to‘xtatish. Keyingisi tugmasi yuqori o‘ng burchakda. Oxirida <b>taqdirlash marosimi</b>: 3, 2, keyin 1-o‘rin sovg‘alari bilan ko‘rsatiladi.",
       "O‘quvchilar ekrandagi manzilga kiradi (yoki QR kodni skanerlaydi), <b>PIN</b> va ismini yozadi. Akkaunt kerak emas.",
       "Hamma qo‘shilgach, <b>O‘yinni boshlash</b> ni bosing. Har savolda rasm, taymer va javob tugmalari chiqadi; o‘quvchilar telefonda javob beradi.",
       "Tezroq to‘g‘ri javob ko‘proq ball oladi. Har savoldan keyin qaysi javob necha marta tanlangani, so‘ng reyting ko‘rinadi.",

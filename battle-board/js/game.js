@@ -10,6 +10,7 @@ import * as BZ from "./buzzer.js";
 import { settings, updateSettings } from "./main.js";
 import { spin, wheelTool } from "./wheel.js";
 import * as R from "./rewards.js";
+import { ceremony } from "./ceremony.js";
 
 const AVATARS = ["🦁", "🐯", "🦅", "🐺", "🐉", "🦊", "🐼", "🚀", "⚡", "🔥", "⭐", "🌟"];
 const TEAM_NAMES = ["Lions", "Tigers", "Eagles", "Wolves", "Dragons", "Foxes"];
@@ -247,7 +248,7 @@ function renderStage() {
     ? `<div class="answer"><div class="ans">✓ ${esc(q.answer)}</div>${q.explanation ? `<div class="why">💡 ${esc(q.explanation)}</div>` : ""}</div>`
     : q.explanation ? `<div class="answer"><div class="why">💡 ${esc(q.explanation)}</div></div>` : "";
   root().innerHTML = `<div class="game">${topBar()}
-    <div class="stage">
+    <div class="stage ${settings.battleMedia !== false && q.media?.url ? "has-media" : ""}">
       <div class="stage-top"><span class="tag">${esc(g.quiz.categories[a.ci].name)}</span>
         ${sp ? `<span class="special-badge" ${sp === "steal" ? `title="${esc(t("spStealDesc"))}"` : ""}>${SPECIAL_ICON[sp]} ${esc(specialLabel(sp))}</span>` : ""}
         <span class="tag gold">${sp === "mystery" && !a.revealed ? "? " : currentPoints() + " "}${esc(t("pts"))}</span></div>
@@ -352,21 +353,20 @@ function finish() {
     hardest: g.log.filter((l) => l.wrong.length && !l.correct.length).map((l) => l.q).slice(0, 5) });
   S.clearSession();
   const ov = document.createElement("div"); ov.className = "overlay winner";
-  const pod = (r, cls, k) => r ? `<div class="pod ${cls}">${R.podiumPrizeHtml(g.prizes, k)}<div class="av">${esc(r.avatar)}</div><div class="nm">${esc(r.name)}</div><div class="block">${r.score}</div></div>` : "";
-  ov.innerHTML = `<div class="win-card"><div class="trophy">🏆</div>
-    <div class="muted" style="font-weight:800;letter-spacing:3px">${esc(tie ? t("tie") : t("winner").toUpperCase())}</div>
-    <h2>${esc(tie ? ranked.filter((r) => r.score === ranked[0].score).map((r) => r.name).join(" & ") : ranked[0].avatar + " " + ranked[0].name)}</h2>
-    ${g.tbWinner != null ? `<div class="muted tb-note">⚔️ ${esc(t("tbWonBy"))}</div>` : ""}
-    <div class="podium">${pod(ranked[1], "p2", 1)}${pod(ranked[0], "p1", 0)}${pod(ranked[2], "p3", 2)}</div>
-    ${ranked.some((r) => r.cards && (r.cards.smart || r.cards.dollar)) ? `<div class="win-cards">${ranked.filter((r) => r.cards && (r.cards.smart || r.cards.dollar)).map((r) => `<span>${esc(r.avatar + " " + r.name)} ${R.cardsBadge(r.cards)}</span>`).join("")}</div>` : ""}
-    <div class="rest">${ranked.slice(3).map((r, k) => `<div><span>${k + 4}. ${esc(r.avatar + " " + r.name)}</span><b>${r.score}</b></div>`).join("")}</div>
-    <div class="row" style="justify-content:center;margin-top:22px"><button class="btn gold lg" data-w="again">↻ ${esc(t("playAgain"))}</button><button class="btn ghost lg" data-w="home">${esc(t("toHome"))}</button></div></div>`;
+  const cards = ranked.some((r) => r.cards && (r.cards.smart || r.cards.dollar)) ? `<div class="win-cards">${ranked.filter((r) => r.cards && (r.cards.smart || r.cards.dollar)).map((r) => `<span>${esc(r.avatar + " " + r.name)} ${R.cardsBadge(r.cards)}</span>`).join("")}</div>` : "";
+  const footer = `${cards}<div class="rest">${ranked.slice(3).map((r, k) => `<div><span>${k + 4}. ${esc(r.avatar + " " + r.name)}</span><b>${r.score}</b></div>`).join("")}</div>
+    <div class="row" style="justify-content:center;margin-top:10px"><button class="btn gold lg" data-w="again">↻ ${esc(t("playAgain"))}</button><button class="btn ghost lg" data-w="home">${esc(t("toHome"))}</button></div>`;
+  const evenTop = (r) => tie && r.score === ranked[0].score;
+  const places = ranked.slice(0, 3).map((r) => ({ name: r.name, avatar: r.avatar, score: r.score,
+    sub: r.i === g.tbWinner ? "⚔️ " + t("tbWonBy") : evenTop(r) ? t("tie") : "" }));
+  ov.innerHTML = `<div class="cer-box"></div>`;
   document.body.appendChild(ov);
-  sfx("drumroll"); setTimeout(() => { sfx("winner"); if (settings.musicVolume > 0) setTimeout(playFanfare, 1800); }, 1450); R.playPodiumPrizes(g.prizes, ranked.length); if (settings.confetti) { confetti(160); setTimeout(() => confetti(120), 1400); }
+  const cer = ceremony(ov.querySelector(".cer-box"), { places, prizes: g.prizes, footer, music: settings.musicVolume > 0, reduceMotion: settings.reduceMotion,
+    onChampion: () => { if (settings.confetti) { confetti(160); setTimeout(() => confetti(120), 1400); } } });
   const quiz = g.quiz;
   ov.onclick = (e) => {
     const w = e.target.closest("[data-w]")?.dataset.w; if (!w) return;
-    ov.remove(); $("#confetti")?.remove(); leaveGame();
+    cer.stop(); stopFanfare(); ov.remove(); $("#confetti")?.remove(); leaveGame();
     if (w === "again") openSetup(quiz); else location.hash = "#/";
   };
 }
@@ -471,9 +471,29 @@ document.addEventListener("click", (e) => {
   if (a === "board") backToBoard();
 });
 document.addEventListener("keydown", (e) => {
-  if (!g?.active || document.querySelector(".modal-back") || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-  if (e.code === "Space") { e.preventDefault(); toggleTimer(); }
+  if (!g || g.finished || document.querySelector(".modal-back,.overlay") || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!g.active) {
+    // On the board the arrows move between the squares that are left; Enter or Space opens one.
+    const cells = $$(".board .cell.q:not(.used)"); if (!cells.length) return;
+    const cur = document.activeElement?.closest?.(".board .cell.q:not(.used)");
+    if (arrow) {
+      e.preventDefault();
+      if (!cur) return cells[0].focus();
+      const [dx, dy] = arrow, ci = +cur.dataset.ci, qi = +cur.dataset.qi;
+      const score = (c) => { const x = +c.dataset.ci - ci, y = +c.dataset.qi - qi;
+        if (dx ? Math.sign(x) !== dx : Math.sign(y) !== dy) return Infinity;
+        return dx ? Math.abs(x) * 10 + Math.abs(y) : Math.abs(y) * 10 + Math.abs(x); };
+      const best = cells.reduce((b, c) => (score(c) < score(b) ? c : b), cells[0]);
+      if (score(best) < Infinity) best.focus();
+    } else if ((e.key === "Enter" || e.code === "Space") && cur) { e.preventDefault(); cur.click(); }
+    return;
+  }
+  // On a question: → shows the answer, then goes back to the board; ← board; ↑ timer; ↓ +10 s.
+  if (e.code === "Space" || e.key === "ArrowUp") { e.preventDefault(); toggleTimer(); }
+  else if (e.key === "ArrowDown") { e.preventDefault(); timer.left += 10; timer.total = Math.max(timer.total, timer.left); drawTimer(); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); g.active.revealed ? backToBoard() : reveal(); }
   else if (e.key === "a" || e.key === "A") reveal();
-  else if (e.key === "Escape") backToBoard();
+  else if (e.key === "Escape" || e.key === "ArrowLeft") backToBoard();
 });
 window.addEventListener("beforeunload", () => persist());

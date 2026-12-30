@@ -9,6 +9,7 @@ import { settings, updateSettings } from "./main.js";
 import { downloadReport } from "./report.js";
 import { shuffle } from "./bank.js";
 import { confetti } from "./game.js";
+import { ceremony } from "./ceremony.js";
 import { autoMedia, mediaHtml } from "./media.js";
 
 let L = null;
@@ -157,10 +158,10 @@ function questionPayload() {
 }
 
 /* ================= screens ================= */
-function shell(inner, cls = "") {
+function shell(inner, cls = "", acts = "") {
   return `<div class="game live2 ${cls}"><div class="game-top"><span class="brand-mark ${settings.logo ? "" : "std"}">${logoHtml(settings.logo)}</span><span class="title">${esc(NAMES.live)} · ${esc(L.quiz.title)}</span><span class="spacer"></span>
     ${L.phase !== "lobby" ? `<span class="tag pin-tag">PIN <b>${L.pin}</b></span>` : ""}<span class="tag">👥 <b id="lvPlayers">${L.players.size}</b></span>
-    <button class="btn sm ghost" data-l="music" title="${esc(t("music"))}">${isMusicOn() ? "🔊" : "🔇"}</button><button class="btn sm ghost" data-l="fs" title="${esc(t("fullscreen"))}">⛶</button><button class="btn sm bad" data-l="end">${esc(t("endGame"))}</button></div>${inner}</div>`;
+    <button class="btn sm ghost" data-l="music" title="${esc(t("music"))}">${isMusicOn() ? "🔊" : "🔇"}</button><button class="btn sm ghost" data-l="fs" title="${esc(t("fullscreen"))}">⛶</button><button class="btn sm bad" data-l="end">${esc(t("endGame"))}</button>${acts ? `<span class="lv-acts">${acts}</span>` : ""}</div>${inner}</div>`;
 }
 const progress = () => `<div class="lv-progress"><div style="width:${Math.round(((L.idx + 1) / L.qs.length) * 100)}%"></div></div>`;
 function updateCounts() { const n = $("#lvPlayers"); if (n) n.textContent = L.players.size; }
@@ -232,7 +233,7 @@ function renderQuestion() {
   const body = q.type === "mc" || q.type === "tf" ? `<div class="tiles n${q.options.length}">${q.options.map((o, i) => tile(o, i)).join("")}</div>`
     : q.type === "order" ? `<div class="chips big">${L.words.map((w) => `<span class="chip">${esc(w)}</span>`).join("")}</div><div class="lv-hint">⇄ ${esc(t("lvOrderHint"))}</div>`
     : `<div class="lv-hint big">⌨ ${esc(t("lvTypeHint"))}</div>`;
-  root().innerHTML = shell(`${progress()}<div class="lv-q">
+  root().innerHTML = shell(`${progress()}<div class="lv-q ${L.o.media && q.media?.url ? "has-media" : ""}">
     <div class="lv-q-head"><span class="tag">${L.idx + 1} / ${L.qs.length}</span><span class="tag">${typeLabel(q)}</span></div>
     ${q.prompt ? `<h2 class="prompt">${esc(q.prompt)}</h2>` : ""}${q.text ? `<div class="example">${exampleHtml(q.text)}</div>` : ""}
     <div class="lv-mid">
@@ -241,7 +242,7 @@ function renderQuestion() {
       <div class="lv-count"><b id="lvAns">${L.answers.size}</b><span>/ ${[...L.players.keys()].filter((id) => L.online.has(id)).length || L.players.size} ${esc(t("liveAnswers"))}</span></div>
     </div>
     ${body}
-    <div class="ctrl"><button class="btn ghost" data-l="addtime">+10s</button><button class="btn" data-l="skip">${esc(t("liveSkip"))} →</button></div></div>`);
+    </div>`, "", `<button class="btn sm ghost" data-l="addtime" title="↑">+10s</button><button class="btn gold" data-l="skip" title="→">${esc(t("liveSkip"))} →</button>`);
   drawRing();
 }
 const tile = (o, i, cls = "") => `<div class="tile ${cls}" style="--c:${TILES[i].color}"><span class="shape">${TILES[i].svg}</span><span>${esc(o)}</span></div>`;
@@ -307,7 +308,7 @@ function reveal() {
     ${q.prompt ? `<h2 class="prompt">${esc(q.prompt)}</h2>` : ""}${q.text ? `<div class="example">${exampleHtml(q.text)}</div>` : ""}
     ${body}
     ${q.explanation ? `<div class="answer"><div class="why">💡 ${esc(q.explanation)}</div></div>` : ""}
-    <div class="ctrl"><button class="btn gold lg" data-l="board">${esc(t("liveScores"))} →</button></div></div>`);
+    </div>`, "", `<button class="btn gold" data-l="board" title="→">${esc(t("liveScores"))} →</button>`);
 }
 
 function renderScores() {
@@ -320,7 +321,7 @@ function renderScores() {
   root().innerHTML = shell(`${progress()}<div class="lv-q"><h2 class="prompt">🏅 ${esc(ts ? t("lvTeamScores") : t("liveTop"))}</h2>
     ${teamHtml}
     <div class="lb">${top.map((p, i) => { const up = (L.prevRank.get(p.id) ?? i) - i; return `<div class="lb-row" style="animation-delay:${i * 80}ms"><span class="lb-r">${i + 1}</span><span class="lb-n">${L.teams ? L.teams[p.team].emoji + " " : ""}${esc(who(p))}${p.streak >= 3 ? ` <span class="streak">🔥${p.streak}</span>` : ""}${up > 0 ? ` <span class="up">▲${up}</span>` : ""}</span><b>${p.score}</b></div>`; }).join("")}</div>
-    <div class="ctrl"><button class="btn gold lg" data-l="${last ? "finish" : "next"}">${last ? "🏆 " + esc(t("liveFinal")) : esc(t("liveNext")) + " →"}</button></div></div>`);
+    </div>`, "", `<button class="btn gold" data-l="${last ? "finish" : "next"}" title="→">${last ? "🏆 " + esc(t("liveFinal")) : esc(t("liveNext")) + " →"}</button>`);
   sfx("leader");
 }
 
@@ -332,24 +333,25 @@ function finish() {
   r.forEach((p, i) => (results[p.id] = { rank: i + 1, score: p.score, correct: p.correct, team: p.team, prize: ts ? null : prizeFor(i) }));
   L.lastEnd = { podium: r.slice(0, 3).map((p) => ({ name: p.name, score: p.score })), results, total: L.log.length,
     teams: ts && ts.map((x, k) => ({ i: x.i, rank: k + 1, score: x.score, name: x.name, emoji: x.emoji, prize: prizeFor(k) })) };
-  send("end", L.lastEnd);
   L.report = { title: L.quiz.title, date: new Date().toISOString(), mode: L.o.mode, teams: L.teams?.map((x) => ({ name: x.name })),
     players: r.map((p) => ({ id: p.id, name: p.name, team: p.team })), questions: L.log, scores: Object.fromEntries(r.map((p) => [p.id, p.score])) };
   if (L.log.length) S.addHistory({ id: S.uid("game"), date: L.report.date, title: L.quiz.title, mode: "live",
     teams: (ts ? ts.map((x) => ({ name: x.name, avatar: x.emoji, score: x.score, correct: "", wrong: "" })) : r.slice(0, 12).map((p) => ({ name: p.name, avatar: p.avatar || "📱", score: p.score, correct: p.correct, wrong: L.log.length - p.correct }))),
     players: r.length, hardest: L.log.filter((x) => r.length && Object.values(x.answers).filter((a) => a.ok).length / r.length < 0.5).map((x) => [x.prompt, x.text].filter(Boolean).join(" ")).slice(0, 5),
     report: L.report });
-  const winners = ts ? ts.map((x) => ({ name: `${x.emoji} ${x.name}`, score: x.score })) : r.map((p) => ({ name: who(p), score: p.score }));
-  const pod = (p, cls, k) => p ? `<div class="pod ${cls}">${R.podiumPrizeHtml(P, k)}<div class="nm">${esc(p.name)}</div><div class="block">${p.score}</div></div>` : "";
-  root().innerHTML = shell(`<div class="win-card" style="margin:auto"><div class="trophy">🏆</div><div class="muted" style="letter-spacing:3px;font-weight:800">${esc(t("winner").toUpperCase())}</div><h2>${esc(winners[0]?.name || "")}</h2>
-    <div class="podium">${pod(winners[1], "p2", 1)}${pod(winners[0], "p1", 0)}${pod(winners[2], "p3", 2)}</div>
-    ${ts ? `<div class="rest">${r.slice(0, 5).map((p, k) => `<div><span>${k + 1}. ${L.teams[p.team].emoji} ${esc(who(p))}</span><b>${p.score}</b></div>`).join("")}</div>`
-      : `<div class="rest">${r.slice(3, 10).map((p, k) => `<div><span>${k + 4}. ${esc(who(p))}</span><b>${p.score}</b></div>`).join("")}</div>`}
-    <div class="row" style="justify-content:center;margin-top:20px">${L.log.length ? `<button class="btn primary lg" data-l="report">📊 ${esc(t("lvReport"))}</button>` : ""}<button class="btn ghost lg" data-l="close">${esc(t("toHome"))}</button></div></div>`);
-  sfx("drumroll"); setTimeout(() => { sfx("winner"); if (settings.musicVolume > 0) setTimeout(playFanfare, 1800); }, 1450);
-  R.playPodiumPrizes(P, winners.length);
-  if (settings.confetti) { confetti(160); setTimeout(() => confetti(120), 1400); }
+  // Award ceremony: 3rd, 2nd, then the champion with their prize. Phones learn their place when the champion appears.
+  const places = (ts ? ts.map((x) => ({ name: x.name, avatar: x.emoji, score: x.score, sub: "" }))
+    : r.map((p) => ({ name: p.name, avatar: p.avatar, score: p.score, sub: L.teams ? `${L.teams[p.team].emoji} ${L.teams[p.team].name}` : "" }))).slice(0, 3);
+  const rest = ts ? `<div class="rest">${r.slice(0, 5).map((p, k) => `<div><span>${k + 1}. ${L.teams[p.team].emoji} ${esc(who(p))}</span><b>${p.score}</b></div>`).join("")}</div>`
+    : `<div class="rest">${r.slice(3, 10).map((p, k) => `<div><span>${k + 4}. ${esc(who(p))}</span><b>${p.score}</b></div>`).join("")}</div>`;
+  const footer = `${rest}<div class="row" style="justify-content:center">${L.log.length ? `<button class="btn primary lg" data-l="report">📊 ${esc(t("lvReport"))}</button>` : ""}<button class="btn ghost lg" data-l="close">${esc(t("toHome"))}</button></div>`;
+  root().innerHTML = shell(`<div class="cer-box"></div>`);
+  let told = false;
+  const tell = () => { if (!told) { told = true; send("end", L.lastEnd); } };
+  L.cer = ceremony(root().querySelector(".cer-box"), { places, prizes: P, footer, music: settings.musicVolume > 0, reduceMotion: settings.reduceMotion,
+    onChampion: () => { tell(); if (settings.confetti) { confetti(160); setTimeout(() => confetti(120), 1400); } } });
 }
+
 async function close(force) {
   if (!L) return;
   if (!force && L.phase !== "end") {
@@ -357,6 +359,7 @@ async function close(force) {
     if (L.phase !== "lobby") { finish(); return; }
   }
   clearInterval(L.timer); clearTimeout(L.readyT); stopMusic(); stopFanfare(); duck(false);
+  if (L.cer) { L.cer.stop(); if (L.lastEnd) send("end", L.lastEnd); }
   if (L.phase === "lobby") send("end", { podium: [], results: {}, total: 0 });
   try { await L.ch.untrack(); L.client.removeChannel(L.ch); } catch {}
   L = null; $("#confetti")?.remove();
@@ -387,7 +390,10 @@ document.addEventListener("click", async (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (!L || e.target.closest("input,textarea,select")) return;
-  if (e.key === " " || e.key === "Enter") {
+  // Laptop keys: → / Space / Enter next step, ↑ +10 seconds, ↓ stop answering now.
+  if (e.key === "ArrowUp" && L.phase === "question") { e.preventDefault(); L.durationMs += 10000; send("question", questionPayload()); drawRing(); return; }
+  if (e.key === "ArrowDown" && L.phase === "question") { e.preventDefault(); reveal(); return; }
+  if (e.key === " " || e.key === "Enter" || e.key === "ArrowRight") {
     e.preventDefault();
     if (L.phase === "lobby" && L.players.size) startQuestion(0);
     else if (L.phase === "question") reveal();
