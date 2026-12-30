@@ -562,3 +562,16 @@ html.theme-bright .game{background:radial-gradient(1000px 600px at 15% 0%,rgba(2
 .tb-note{font-weight:800;margin-top:-4px}
 .overlay.tiebreak{background:radial-gradient(circle at 50% 30%,#0f3a48,#050b14 70%)}
 .tiebreak .tb-teams span{color:#fff}
+/* 2026-12-30: keep the Next button on screen, bigger pictures */
+.game .lv-q .ctrl,.game .stage .ctrl{position:sticky;bottom:10px;z-index:6;padding:8px 14px;border-radius:999px;background:rgba(4,20,30,.55);backdrop-filter:blur(6px)}
+.lv-reveal{justify-content:flex-start;gap:clamp(8px,1.4vh,16px)}
+.lv-reveal .prompt{font-size:clamp(24px,3vw,46px)}
+.lv-reveal .example{padding:10px 22px;font-size:clamp(22px,2.6vw,40px)}
+.lv-reveal .bars{height:clamp(90px,16vh,170px)}
+.lv-reveal .tiles .tile{min-height:clamp(56px,8vh,100px);font-size:clamp(18px,2.1vw,32px)}
+.lv-reveal .tiles .tile .shape svg{width:clamp(30px,3vw,48px);height:clamp(30px,3vw,48px)}
+.q-media img{max-height:clamp(220px,42vh,560px);max-width:min(62vw,860px)}
+.q-media.big img{max-height:clamp(260px,52vh,680px);max-width:min(72vw,1000px)}
+.q-media img{cursor:zoom-in}
+.q-zoom{position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:rgba(0,0,0,.85);cursor:zoom-out}
+.q-zoom img{max-width:94vw;max-height:92vh;border-radius:18px;object-fit:contain}

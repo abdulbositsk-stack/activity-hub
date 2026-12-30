@@ -1,9 +1,9 @@
 // Student phone page for Smart Race (answer on the phone) and Battle Board buzzer mode (one phone per team).
-import { TILES, channelName, badName } from "./live-common.js";
+import { TILES, AVATARS, channelName, badName } from "./live-common.js";
 import { sfx } from "./audio.js";
 
 const TXT = {
-  en: { pin: "Game PIN", name: "Your name", enter: "Enter", join: "Join", noGame: "No game found with this PIN. Check the PIN on the screen.", needName: "Type your name.", rename: "Change my name",
+  en: { pin: "Game PIN", name: "Your name", enter: "Enter", join: "Join", noGame: "No game found with this PIN. Check the PIN on the screen.", needName: "Type your name.", rename: "Change my name", pickAvatar: "Pick your animal",
     badName: "Please choose a different name.", connecting: "Connecting…", youreIn: "You're in!", look: "Look at the big screen. The game starts soon.", sent: "Answer sent!", wait: "Wait for the others…",
     correct: "Correct!", wrong: "Not quite", noAnswer: "Time's up", answerWas: "Correct answer", rank: "Place", pts: "points", streak: "in a row",
     end: "Game over", place: "You finished", thanks: "Well played!", kicked: "The teacher removed you from this game.", kickedName: "This name is not allowed. Join again with your real name.",
@@ -12,7 +12,7 @@ const TXT = {
     install: "Add Smart Race to your home screen to join faster next time.", installBtn: "Add", installIos: "Tap Share, then “Add to Home Screen”.",
     prize: "Your prize", pickTeam: "Choose your team", taken: "taken", buzz: "BUZZ!", buzzWait: "Wait for the question…", buzzFirst: "You were first!", buzzAnswer: "Say your answer now",
     buzzLate: "was first", buzzOut: "Your team already answered", captain: "Team captain", buzzLocked: "Buzzers locked" },
-  uz: { pin: "O‘yin PIN kodi", name: "Ismingiz", enter: "Kirish", join: "Qo‘shilish", noGame: "Bu PIN bilan o‘yin topilmadi. Ekrandagi PIN kodni tekshiring.", needName: "Ismingizni yozing.", rename: "Ismni o‘zgartirish",
+  uz: { pin: "O‘yin PIN kodi", name: "Ismingiz", enter: "Kirish", join: "Qo‘shilish", noGame: "Bu PIN bilan o‘yin topilmadi. Ekrandagi PIN kodni tekshiring.", needName: "Ismingizni yozing.", rename: "Ismni o‘zgartirish", pickAvatar: "Hayvoningizni tanlang",
     badName: "Boshqa ism tanlang.", connecting: "Ulanmoqda…", youreIn: "Siz o‘yindasiz!", look: "Katta ekranga qarang. O‘yin tez orada boshlanadi.", sent: "Javob yuborildi!", wait: "Boshqalarni kuting…",
     correct: "To‘g‘ri!", wrong: "Noto‘g‘ri", noAnswer: "Vaqt tugadi", answerWas: "To‘g‘ri javob", rank: "O‘rin", pts: "ball", streak: "ketma-ket",
     end: "O‘yin tugadi", place: "Sizning o‘rningiz", thanks: "Barakalla!", kicked: "Ustoz sizni bu o‘yindan chiqardi.", kickedName: "Bu ismga ruxsat yo‘q. Haqiqiy ismingiz bilan qayta kiring.",
@@ -70,17 +70,23 @@ function render(extra) {
       const n = document.getElementById("nm").value.replace(/\s+/g, " ").trim();
       if (!n) return (document.getElementById("err").textContent = T("needName"));
       if (badName(n)) return (document.getElementById("err").textContent = T("badName"));
-      me.name = n.slice(0, 20); state.draft = null; saveMe(); trackMe();
+      me.name = n.slice(0, 20); state.draft = null; saveMe(); state.view = "avatar"; render();
     };
     const nm = document.getElementById("nm");
     // Keep what the student typed if the screen is drawn again (reconnect, language switch).
     nm.oninput = () => (state.draft = nm.value);
     document.getElementById("go").onclick = go; nm.onkeydown = (e) => { if (e.key === "Enter") go(); };
     nm.focus(); nm.setSelectionRange(nm.value.length, nm.value.length);
+  } else if (v === "avatar") {
+    app.innerHTML = `<div class="center"><div class="name-tag">${esc(me.name)}</div><div class="big">${esc(T("pickAvatar"))}</div>
+      <div class="avatars">${AVATARS.map((a) => `<button class="av ${me.avatar === a ? "on" : ""}" data-av="${a}">${a}</button>`).join("")}</div>
+      <button class="btn ghost sm" id="back">← ${esc(T("rename"))}</button></div>`;
+    app.querySelector(".avatars").onclick = (e) => { const b = e.target.closest("[data-av]"); if (!b) return; me.avatar = b.dataset.av; saveMe(); vibrate(15); snd("click"); trackMe(); };
+    document.getElementById("back").onclick = () => { state.draft = me.name; me.name = ""; saveMe(); state.view = "name"; render(); };
   } else if (v === "wait") {
     app.innerHTML = `<div class="center"><div class="spinner"></div><div class="muted">${esc(extra || T("connecting"))}</div></div>`;
   } else if (v === "lobby") {
-    app.innerHTML = `<div class="center"><div class="big">${esc(T("youreIn"))}</div><div class="name-tag">${esc(me.name)}</div>${teamBadge()}<div class="muted">${esc(T("look"))}</div>
+    app.innerHTML = `<div class="center"><div class="big">${esc(T("youreIn"))}</div><div class="name-tag">${me.avatar ? `<span class="my-av">${me.avatar}</span> ` : ""}${esc(me.name)}</div>${teamBadge()}<div class="muted">${esc(T("look"))}</div>
       <button class="btn ghost sm" id="rename">✏️ ${esc(T("rename"))}</button></div>`;
     document.getElementById("rename").onclick = () => { state.draft = me.name; me.name = ""; saveMe(); ch?.track({ joining: true }); state.view = "name"; render(); };
   } else if (v === "question") renderQuestion();
@@ -193,7 +199,7 @@ function renderBuzzer() {
 
 /* ---------- connection ---------- */
 async function connect() {
-  if (state.view !== "name") { state.view = "wait"; render(); }
+  if (!["name", "avatar"].includes(state.view)) { state.view = "wait"; render(); }
   try { const { client: getClient } = await import("./cloud.js"); client = client || (await getClient()); } catch { client = null; }
   if (!client) { state.view = "pin"; return render("Connection unavailable"); }
   leave();
@@ -205,7 +211,7 @@ async function connect() {
     if (first && state.view === "wait") {
       if (kind === "battle") { state.view = "bteam"; send("hello", { id: me.id }); if (me.team != null) send("claim", { id: me.id, team: me.team }); render(); }
       else if (me.name) trackMe(); else { state.view = "name"; render(); }
-    } else if (first && state.view === "name") {
+    } else if (first && (state.view === "name" || state.view === "avatar")) {
       // Reconnected while the student is typing: leave the name box alone.
     }
   });
@@ -246,14 +252,14 @@ async function connect() {
     }
     if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT") && !["pin", "end", "kicked"].includes(state.view)) {
       // On the name screen, reconnect quietly so typing is not interrupted.
-      if (state.view !== "name") { state.view = "wait"; render(T("lost")); }
+      if (!["name", "avatar"].includes(state.view)) { state.view = "wait"; render(T("lost")); }
       setTimeout(connect, 2500);
     }
   });
 }
 async function trackMe() {
   state.view = "wait"; render();
-  await ch.track({ name: me.name });
+  await ch.track({ name: me.name, avatar: me.avatar || "" });
   send("hello", { id: me.id });
   setTimeout(() => { if (state.view === "wait") { state.view = "lobby"; render(); } }, 1500);
 }
