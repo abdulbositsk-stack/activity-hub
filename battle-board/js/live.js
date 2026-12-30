@@ -4,7 +4,7 @@ import * as S from "./store.js";
 import * as R from "./rewards.js";
 import { sfx, playFanfare, stopFanfare, startMusic, stopMusic, duck, toggleMusic, isMusicOn, TRACKS } from "./audio.js";
 import { $, $$, esc, toast, confirmBox, exampleHtml, modal, logoHtml } from "./ui.js";
-import { TILES, TEAMS, channelName, scoreFor, checkTyped, orderWords, scramble, normText, badName, joinLink, joinShown } from "./live-common.js";
+import { TILES, TEAMS, AVATARS, channelName, scoreFor, checkTyped, orderWords, scramble, normText, badName, joinLink, joinShown } from "./live-common.js";
 import { settings, updateSettings } from "./main.js";
 import { downloadReport } from "./report.js";
 import { shuffle } from "./bank.js";
@@ -82,8 +82,9 @@ async function startLobby(quiz, o) {
       const m = metas[0]; now.add(key);
       const had = L.players.get(key);
       // A student changed their name in the lobby: add them again under the new one.
-      if (had && L.phase === "lobby" && m?.name && m.name !== had.raw) { L.players.delete(key); addPlayer(key, m.name); }
-      else if (!had && m?.name && !L.kicked.has(key)) addPlayer(key, m.name);
+      if (had && L.phase === "lobby" && m?.name && m.name !== had.raw) { L.players.delete(key); addPlayer(key, m.name, m.avatar); }
+      else if (had && m?.avatar && had.avatar !== m.avatar) { had.avatar = av(m.avatar); if (L.phase === "lobby") renderLobby(); }
+      else if (!had && m?.name && !L.kicked.has(key)) addPlayer(key, m.name, m.avatar);
     }
     L.online = now;
     if (L.phase === "lobby") renderLobby(); else updateCounts();
@@ -102,17 +103,20 @@ async function startLobby(quiz, o) {
   if (o.media) autoMedia(qs.filter((q) => !q.noMedia), quiz.topic || quiz.title).then(() => preload(qs));
 }
 
-function addPlayer(id, rawName) {
+function addPlayer(id, rawName, avatar) {
   let name = String(rawName).replace(/\s+/g, " ").trim().slice(0, 20);
   if (!name || badName(name)) { send("kick", { id, reason: "name" }); return; }
   // Same name twice: add a number so the board stays clear.
   const taken = new Set([...L.players.values()].map((p) => normText(p.name)));
   if (taken.has(normText(name))) { let k = 2; while (taken.has(normText(`${name} ${k}`))) k++; name = `${name} ${k}`; }
   const team = L.teams ? smallestTeam() : null;
-  L.players.set(id, { id, name, raw: rawName, team, score: 0, streak: 0, correct: 0 });
+  L.players.set(id, { id, name, raw: rawName, avatar: av(avatar), team, score: 0, streak: 0, correct: 0 });
   sfx("join");
   if (L.teams) send("teams", teamsPayload());
 }
+// Only an animal from the phone's list is shown, never other text.
+const av = (a) => (AVATARS.includes(a) ? a : "");
+const who = (p) => (p.avatar ? p.avatar + " " : "") + p.name;
 function smallestTeam() {
   const n = L.teams.map((_, i) => [...L.players.values()].filter((p) => p.team === i).length);
   return n.indexOf(Math.min(...n));
@@ -166,7 +170,7 @@ function renderLobby() {
   let qr = "";
   try { const q = window.qrcode(0, "M"); q.addData(joinLink(L.pin)); q.make(); qr = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); } catch {}
   const players = [...L.players.values()];
-  const chip = (p) => `<span class="player ${L.online.has(p.id) ? "" : "off"}"><span>${esc(p.name)}</span>${L.teams ? `<button class="mini" data-move="${esc(p.id)}" title="${esc(t("lvMove"))}">⇄</button>` : ""}<button class="mini" data-kick="${esc(p.id)}" title="${esc(t("liveKick"))}">✕</button></span>`;
+  const chip = (p) => `<span class="player ${L.online.has(p.id) ? "" : "off"}"><span>${esc(who(p))}</span>${L.teams ? `<button class="mini" data-move="${esc(p.id)}" title="${esc(t("lvMove"))}">⇄</button>` : ""}<button class="mini" data-kick="${esc(p.id)}" title="${esc(t("liveKick"))}">✕</button></span>`;
   const list = !players.length ? `<div class="lv-wait"><div class="dots"><i></i><i></i><i></i></div>${esc(t("liveWaiting"))}</div>`
     : L.teams ? `<div class="team-cols n${L.teams.length}">${L.teams.map((tm, i) => `<div class="team-col" style="--c:${tm.color}"><h3>${tm.emoji} ${esc(tm.name)} <span>${players.filter((p) => p.team === i).length}</span></h3><div class="players">${players.filter((p) => p.team === i).map(chip).join("")}</div></div>`).join("")}</div>`
     : `<div class="players">${players.map(chip).join("")}</div>`;
@@ -298,7 +302,7 @@ function reveal() {
       <div class="lv-split"><div class="ok"><b>${okN}</b> ✓</div><div class="bad"><b>${L.answers.size - okN}</b> ✗</div><div class="none"><b>${L.players.size - L.answers.size}</b> —</div></div>
       ${common.length ? `<div class="lv-common"><span class="muted">${esc(t("lvCommonWrong"))}:</span> ${common.map(([w, n]) => `<span class="chip bad">${esc(w)} <small>×${n}</small></span>`).join("")}</div>` : ""}`;
   }
-  root().innerHTML = shell(`${progress()}<div class="lv-q">
+  root().innerHTML = shell(`${progress()}<div class="lv-q lv-reveal">
     <div class="lv-q-head"><span class="tag">${L.idx + 1} / ${L.qs.length}</span><span class="tag ok">✓ ${okN} / ${L.players.size}</span></div>
     ${q.prompt ? `<h2 class="prompt">${esc(q.prompt)}</h2>` : ""}${q.text ? `<div class="example">${exampleHtml(q.text)}</div>` : ""}
     ${body}
@@ -315,7 +319,7 @@ function renderScores() {
   const top = r.slice(0, ts ? 3 : 5);
   root().innerHTML = shell(`${progress()}<div class="lv-q"><h2 class="prompt">🏅 ${esc(ts ? t("lvTeamScores") : t("liveTop"))}</h2>
     ${teamHtml}
-    <div class="lb">${top.map((p, i) => { const up = (L.prevRank.get(p.id) ?? i) - i; return `<div class="lb-row" style="animation-delay:${i * 80}ms"><span class="lb-r">${i + 1}</span><span class="lb-n">${L.teams ? L.teams[p.team].emoji + " " : ""}${esc(p.name)}${p.streak >= 3 ? ` <span class="streak">🔥${p.streak}</span>` : ""}${up > 0 ? ` <span class="up">▲${up}</span>` : ""}</span><b>${p.score}</b></div>`; }).join("")}</div>
+    <div class="lb">${top.map((p, i) => { const up = (L.prevRank.get(p.id) ?? i) - i; return `<div class="lb-row" style="animation-delay:${i * 80}ms"><span class="lb-r">${i + 1}</span><span class="lb-n">${L.teams ? L.teams[p.team].emoji + " " : ""}${esc(who(p))}${p.streak >= 3 ? ` <span class="streak">🔥${p.streak}</span>` : ""}${up > 0 ? ` <span class="up">▲${up}</span>` : ""}</span><b>${p.score}</b></div>`; }).join("")}</div>
     <div class="ctrl"><button class="btn gold lg" data-l="${last ? "finish" : "next"}">${last ? "🏆 " + esc(t("liveFinal")) : esc(t("liveNext")) + " →"}</button></div></div>`);
   sfx("leader");
 }
@@ -332,15 +336,15 @@ function finish() {
   L.report = { title: L.quiz.title, date: new Date().toISOString(), mode: L.o.mode, teams: L.teams?.map((x) => ({ name: x.name })),
     players: r.map((p) => ({ id: p.id, name: p.name, team: p.team })), questions: L.log, scores: Object.fromEntries(r.map((p) => [p.id, p.score])) };
   if (L.log.length) S.addHistory({ id: S.uid("game"), date: L.report.date, title: L.quiz.title, mode: "live",
-    teams: (ts ? ts.map((x) => ({ name: x.name, avatar: x.emoji, score: x.score, correct: "", wrong: "" })) : r.slice(0, 12).map((p) => ({ name: p.name, avatar: "📱", score: p.score, correct: p.correct, wrong: L.log.length - p.correct }))),
+    teams: (ts ? ts.map((x) => ({ name: x.name, avatar: x.emoji, score: x.score, correct: "", wrong: "" })) : r.slice(0, 12).map((p) => ({ name: p.name, avatar: p.avatar || "📱", score: p.score, correct: p.correct, wrong: L.log.length - p.correct }))),
     players: r.length, hardest: L.log.filter((x) => r.length && Object.values(x.answers).filter((a) => a.ok).length / r.length < 0.5).map((x) => [x.prompt, x.text].filter(Boolean).join(" ")).slice(0, 5),
     report: L.report });
-  const winners = ts ? ts.map((x) => ({ name: `${x.emoji} ${x.name}`, score: x.score })) : r.map((p) => ({ name: p.name, score: p.score }));
+  const winners = ts ? ts.map((x) => ({ name: `${x.emoji} ${x.name}`, score: x.score })) : r.map((p) => ({ name: who(p), score: p.score }));
   const pod = (p, cls, k) => p ? `<div class="pod ${cls}">${R.podiumPrizeHtml(P, k)}<div class="nm">${esc(p.name)}</div><div class="block">${p.score}</div></div>` : "";
   root().innerHTML = shell(`<div class="win-card" style="margin:auto"><div class="trophy">🏆</div><div class="muted" style="letter-spacing:3px;font-weight:800">${esc(t("winner").toUpperCase())}</div><h2>${esc(winners[0]?.name || "")}</h2>
     <div class="podium">${pod(winners[1], "p2", 1)}${pod(winners[0], "p1", 0)}${pod(winners[2], "p3", 2)}</div>
-    ${ts ? `<div class="rest">${r.slice(0, 5).map((p, k) => `<div><span>${k + 1}. ${L.teams[p.team].emoji} ${esc(p.name)}</span><b>${p.score}</b></div>`).join("")}</div>`
-      : `<div class="rest">${r.slice(3, 10).map((p, k) => `<div><span>${k + 4}. ${esc(p.name)}</span><b>${p.score}</b></div>`).join("")}</div>`}
+    ${ts ? `<div class="rest">${r.slice(0, 5).map((p, k) => `<div><span>${k + 1}. ${L.teams[p.team].emoji} ${esc(who(p))}</span><b>${p.score}</b></div>`).join("")}</div>`
+      : `<div class="rest">${r.slice(3, 10).map((p, k) => `<div><span>${k + 4}. ${esc(who(p))}</span><b>${p.score}</b></div>`).join("")}</div>`}
     <div class="row" style="justify-content:center;margin-top:20px">${L.log.length ? `<button class="btn primary lg" data-l="report">📊 ${esc(t("lvReport"))}</button>` : ""}<button class="btn ghost lg" data-l="close">${esc(t("toHome"))}</button></div></div>`);
   sfx("drumroll"); setTimeout(() => { sfx("winner"); if (settings.musicVolume > 0) setTimeout(playFanfare, 1800); }, 1450);
   R.playPodiumPrizes(P, winners.length);

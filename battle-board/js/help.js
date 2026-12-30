@@ -33,6 +33,7 @@ const EN = {
     ]],
     ["📱", "Smart Race (everyone on phones)", [
       "Press <b>📱 Smart Race</b> on a quiz and choose <b>Everyone for themselves</b> or <b>Teams</b> (the app makes fair teams automatically).",
+      "After typing their name, students pick an <b>animal avatar</b> (🐶 🦊 🐼 …). It shows in the player list, the scoreboard and on the podium. Click a question picture or GIF to show it full screen.",
       "Students go to the address on the screen (or scan the QR code), type the <b>PIN</b> and their name. No account is needed.",
       "When everyone has joined, press <b>Start game</b>. Each question shows a picture, a timer and answer tiles; students answer on their phones.",
       "Faster correct answers get more points. After each question you see how many chose each answer, then the scoreboard.",
@@ -104,6 +105,7 @@ const UZ = {
     ]],
     ["📱", "Smart Race (hamma telefonda)", [
       "Testdagi <b>📱 Smart Race</b> ni bosing va <b>Har kim o‘zi uchun</b> yoki <b>Jamoalar</b> ni tanlang (ilova adolatli jamoalarni o‘zi tuzadi).",
+      "O‘quvchilar ismini yozgandan keyin o‘ziga <b>hayvon avatarini</b> tanlaydi (🐶 🦊 🐼 …). Avatar ekrandagi ro‘yxatda, reytingda va shohsupada ko‘rinadi. Rasm yoki GIF ustiga bosilsa, butun ekranga kattalashadi.",
       "O‘quvchilar ekrandagi manzilga kiradi (yoki QR kodni skanerlaydi), <b>PIN</b> va ismini yozadi. Akkaunt kerak emas.",
       "Hamma qo‘shilgach, <b>O‘yinni boshlash</b> ni bosing. Har savolda rasm, taymer va javob tugmalari chiqadi; o‘quvchilar telefonda javob beradi.",
       "Tezroq to‘g‘ri javob ko‘proq ball oladi. Har savoldan keyin qaysi javob necha marta tanlangani, so‘ng reyting ko‘rinadi.",

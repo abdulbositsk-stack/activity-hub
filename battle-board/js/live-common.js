@@ -57,3 +57,6 @@ const fullJoin = () => new URL("join.html", location.href.split("#")[0]).href;
 export const joinLink = (pin) => fullJoin() + "?pin=" + pin;
 // Address students type by hand.
 export const joinShown = () => SHORT_JOIN || new URL("../join", location.href.split("#")[0]).href.replace(/^https?:\/\//, "");
+
+// Animals a student can pick on the phone after typing their name.
+export const AVATARS = ["🐶", "🐱", "🦊", "🐼", "🐨", "🐯", "🦁", "🐸", "🐵", "🐧", "🐰", "🐻", "🐮", "🐷", "🐔", "🦄", "🐙", "🦋", "🐢", "🐬", "🦉", "🐝", "🦖", "🐳"];

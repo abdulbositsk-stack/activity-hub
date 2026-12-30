@@ -34,3 +34,12 @@ export async function autoMedia(questions, topic, onEach) {
 }
 
 export const mediaHtml = (m, cls = "") => m?.url ? `<figure class="q-media ${cls}"><img src="${m.url.replace(/"/g, "&quot;")}" alt="" loading="eager" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()">${m.credit ? `<figcaption>${String(m.credit).replace(/[<>&]/g, "")}</figcaption>` : ""}</figure>` : "";
+
+// Tap a question picture or GIF to see it full screen; tap again to close.
+if (typeof document !== "undefined") document.addEventListener("click", (e) => {
+  const z = e.target.closest(".q-zoom"); if (z) return z.remove();
+  const img = e.target.closest(".q-media img"); if (!img || img.closest(".thumb")) return;
+  const ov = document.createElement("div"); ov.className = "q-zoom";
+  const big = document.createElement("img"); big.src = img.src; big.alt = ""; big.referrerPolicy = "no-referrer";
+  ov.appendChild(big); document.body.appendChild(ov);
+});
