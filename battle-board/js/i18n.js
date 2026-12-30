@@ -78,9 +78,9 @@ const EN = {
   // stage
   startTimer: "Start timer", pause: "Pause", resetT: "Reset", showAnswer: "Show answer", backToBoard: "Back to board",
   correct: "Correct", wrong: "Wrong", timeUp: "Time's up!", stealNow: "Steal! Another team can answer now.",
-  keyHelp: "Space: timer · A: answer · Esc: board",
+  keyHelp: "Space or ↑: timer · ↓: +10s · → or A: answer, then board · ← or Esc: board · On the board: arrows + Enter",
   // end
-  winner: "Winner", tie: "It's a tie!", tbTitle: "Tie-break!", tbHint: "Same score at the top. One extra question decides the winner. Tap the team that answers right first.", tbShow: "Show answer", tbHide: "Hide answer", tbNext: "Another question", tbSkip: "Keep it a tie", tbWonBy: "Won the tie-break", playAgain: "Play again", toHome: "Home", finalScores: "Final scores", pts: "pts",
+  winner: "Winner", tie: "It's a tie!", cerTitle: "Award ceremony", cerThird: "In third place…", cerSecond: "In second place…", cerFirst: "And the champion is…", cerChampion: "Champion", cerSkip: "Skip", tbTitle: "Tie-break!", tbHint: "Same score at the top. One extra question decides the winner. Tap the team that answers right first.", tbShow: "Show answer", tbHide: "Hide answer", tbNext: "Another question", tbSkip: "Keep it a tie", tbWonBy: "Won the tie-break", playAgain: "Play again", toHome: "Home", finalScores: "Final scores", pts: "pts",
   confirmEnd: "End the game now and show the winner?",
   // settings
   general: "General", language: "Language", sound: "Sound", soundFx: "Sound effects", musicVol: "Music volume", fxVol: "Effects volume",
@@ -160,8 +160,8 @@ const UZ = {
   wheelRemove: "Har aylantirishdan keyin tanlangan ismni olib tashlash", wheelGoes: "navbatda", wheelNeed: "Kamida ikkita ism yozing.", useIt: "OK", mysteryDesc: "Ball javob ko‘rsatilgandan keyin ma’lum bo‘ladi.",
   startTimer: "Taymerni boshlash", pause: "Pauza", resetT: "Qaytadan", showAnswer: "Javobni ko‘rsatish", backToBoard: "Taxtaga qaytish",
   correct: "To‘g‘ri", wrong: "Noto‘g‘ri", timeUp: "Vaqt tugadi!", stealNow: "Imkoniyat! Boshqa jamoa javob berishi mumkin.",
-  keyHelp: "Probel: taymer · A: javob · Esc: taxta",
-  winner: "G‘olib", tie: "Durang!", tbTitle: "Qo‘shimcha bellashuv!", tbHint: "Yuqorida ochko teng. Bitta qo‘shimcha savol g‘olibni aniqlaydi. Birinchi to‘g‘ri javob bergan jamoani bosing.", tbShow: "Javobni ko‘rsatish", tbHide: "Javobni yashirish", tbNext: "Boshqa savol", tbSkip: "Durang qoldirish", tbWonBy: "Qo‘shimcha bellashuvda yutdi", playAgain: "Yana o‘ynash", toHome: "Bosh sahifa", finalScores: "Yakuniy natijalar", pts: "ball",
+  keyHelp: "Probel yoki ↑: taymer · ↓: +10s · → yoki A: javob, keyin taxta · ← yoki Esc: taxta · Taxtada: strelkalar + Enter",
+  winner: "G‘olib", tie: "Durang!", cerTitle: "Taqdirlash marosimi", cerThird: "Uchinchi o‘rin…", cerSecond: "Ikkinchi o‘rin…", cerFirst: "Va g‘olib…", cerChampion: "G‘olib", cerSkip: "O‘tkazib yuborish", tbTitle: "Qo‘shimcha bellashuv!", tbHint: "Yuqorida ochko teng. Bitta qo‘shimcha savol g‘olibni aniqlaydi. Birinchi to‘g‘ri javob bergan jamoani bosing.", tbShow: "Javobni ko‘rsatish", tbHide: "Javobni yashirish", tbNext: "Boshqa savol", tbSkip: "Durang qoldirish", tbWonBy: "Qo‘shimcha bellashuvda yutdi", playAgain: "Yana o‘ynash", toHome: "Bosh sahifa", finalScores: "Yakuniy natijalar", pts: "ball",
   confirmEnd: "O‘yin hozir tugatilib, g‘olib ko‘rsatilsinmi?",
   general: "Umumiy", language: "Til", sound: "Ovoz", soundFx: "Ovoz effektlari", musicVol: "Musiqa balandligi", fxVol: "Effektlar balandligi",
   branding: "Brend", platformName: "Platforma nomi", orgName: "Maktab / markaz nomi (ixtiyoriy)", logo: "Logotip",
