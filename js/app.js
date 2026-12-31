@@ -424,6 +424,17 @@ const PROGRAMS = [
     subject: "Ingliz tili",
     tags: ["grammatika", "jamoaviy", "AI"],
   },
+  {
+    id: "speaking-mindmaps",
+    program: true,
+    title: "Speaking MindMap",
+    description: "Kids 1 uchun gapirish darslari: 15 mavzu, har birida 12 dars. Savol, kalit so'z va javob bosqichma-bosqich ochiladi, ovozli o'qish, o'quvchilar g'ildiragi, speaking test va natijalar jadvali.",
+    url: "speaking-mindmaps/",
+    cover: "speaking-mindmaps/cover.jpg",
+    category: "activity",
+    subject: "Ingliz tili",
+    tags: ["speaking", "kids", "mindmap"],
+  },
 ];
 
 const filters = { q: "", cat: "", subject: "", grade: "", kind: "", sort: "new" };
