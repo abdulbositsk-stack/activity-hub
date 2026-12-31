@@ -406,6 +406,13 @@ document.addEventListener("click", (e) => {
   e.stopPropagation();
   openVideo(b.dataset.video);
 }, true);
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-book]");
+  if (!b) return;
+  e.preventDefault();
+  e.stopPropagation();
+  window.open(b.dataset.book, "_blank", "noopener");
+}, true);
 const videoBtn = (key, label = "▶ Video") => `<button class="btn ghost" type="button" data-video="${key}">${label}</button>`;
 
 // ---------- katalog ----------
@@ -431,6 +438,7 @@ const PROGRAMS = [
     description: "Kids 1 uchun gapirish darslari: 15 mavzu, har birida 12 dars. Savol, kalit so'z va javob bosqichma-bosqich ochiladi, ovozli o'qish, o'quvchilar g'ildiragi, speaking test va natijalar jadvali.",
     url: "speaking-mindmaps/",
     cover: "speaking-mindmaps/cover.jpg",
+    book: "speaking-mindmaps/Students_Book.pdf",
     category: "activity",
     subject: "Ingliz tili",
     tags: ["speaking", "kids", "mindmap"],
@@ -461,7 +469,7 @@ const arenaCard = (guest) => `
 
 function programTile(p) {
   return `<a class="tile card program" data-id="${esc(p.id)}" href="${esc(p.url)}">
-    <div class="thumb c-${cat(p.category).id}"><img src="${esc(p.cover)}" alt="">${p.video ? `<span class="tile-video" data-video="${esc(p.video)}">▶ Video</span>` : ""}</div>
+    <div class="thumb c-${cat(p.category).id}"><img src="${esc(p.cover)}" alt="">${p.video ? `<span class="tile-video" data-video="${esc(p.video)}">▶ Video</span>` : ""}${p.book ? `<span class="tile-book" data-book="${esc(p.book)}">📖 Students' Book</span>` : ""}</div>
     <div class="tile-body">
       <h3>${esc(p.title)}</h3>
       <p class="muted small clamp">${esc(p.description)}</p>
