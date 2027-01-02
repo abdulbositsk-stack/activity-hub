@@ -33,6 +33,16 @@ export async function signIn(email) {
   return { immediate: false };
 }
 
+// Google bilan kirish: Google sahifasiga o'tadi va shu saytga qaytadi.
+// Kim kira olishini baribir "Ustozlar" ro'yxati hal qiladi.
+export async function signInGoogle() {
+  check(await sb.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } },
+  }));
+  return { immediate: false };
+}
+
 export async function signInPassword(email, password) {
   check(await sb.auth.signInWithPassword({ email, password }));
   return { immediate: true };
