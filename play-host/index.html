@@ -13,7 +13,7 @@
 // Activity player for Activity Hub. The Hub sends an activity's files here,
 // they are cached on this separate origin and opened from /play/<id>/.
 // Only these sites may send files:
-const ALLOWED = ["https://abdulbositsk-stack.github.io", "http://localhost:8770"];
+const ALLOWED = ["https://activityhub.uz", "https://www.activityhub.uz", "https://abdulbositsk-stack.github.io", "http://localhost:8770"];
 const hub = window.parent !== window ? window.parent : window.opener;
 const say = (t) => (document.getElementById("m").textContent = t);
 const safe = (s) => String(s).split("/").map(encodeURIComponent).join("/");
