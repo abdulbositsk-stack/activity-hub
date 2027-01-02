@@ -7,7 +7,7 @@ to'g'ridan-to'g'ri brauzerda tahrirlash mumkin.
 ## Imkoniyatlar
 
 - **Katalog**: kategoriya (o'yin, faoliyat, test, material), fan, sinf, teglar bo'yicha filtr va qidiruv.
-- **Faqat ustozlar**: email orqali kirish; faqat "Ustozlar" ro'yxatidagi emaillar ichkariga kiradi. Admin ro'yxatni boshqaradi.
+- **Faqat ustozlar**: Google bilan kirish; faqat "Ustozlar" ro'yxatidagi emaillar ichkariga kiradi. Admin ro'yxatni boshqaradi.
 - **Qo'shish**: havola (Netlify / Vercel / Google Drive / boshqa sayt), HTML fayl, ZIP (ichida `index.html`), PDF.
 - **Tahrirlash**: HTML/ZIP o'yinlar uchun kod muharriri (fayllar ro'yxati, saqlash, jonli ko'rish, yangi fayl yoki rasm yuklash).
 - **Muqova rasmlari**: har bir kartochkada o'yinni tanib olish uchun rasm. O'zingiz rasm tanlaysiz (yoki Ctrl+V bilan qo'yasiz), bo'lmasa avtomatik topiladi: havolada sayt ko'rinishi, Google Drive'da fayl rasmi, ZIP'da ichidagi rasm, PDF'da birinchi sahifa. Hech narsa topilmasa, nomi va mavzusiga mos belgili muqova yasaladi.
@@ -31,7 +31,7 @@ Mahalliy ishga tushirish: `npx serve .` yoki `python3 -m http.server`.
 5. Tavsiya: **Authentication → Providers → Email** da "Allow new users to sign up" yoqilgan bo'lsin (kirish havolasi uchun kerak). Ro'yxatda yo'q odamlar baribir hech narsani ko'ra olmaydi.
 
 ### Google bilan kirish (ixtiyoriy)
-Kirish sahifasida (Activity Hub va Grammarland) **"Google bilan kirish"** tugmasi bor. Ustoz parolsiz, bitta tugma bilan kiradi.
+Kirish sahifasida (Activity Hub va Grammarland) faqat **"Google bilan kirish"** tugmasi bor (email/parol maydonlari olib tashlangan). Ustoz parolsiz, bitta tugma bilan kiradi.
 Kim ichkariga kira olishini baribir **Ustozlar** ro'yxati hal qiladi: ro'yxatda yo'q Gmail "Ruxsat yo'q" sahifasini ko'radi.
 Yoqish uchun:
 1. [console.cloud.google.com](https://console.cloud.google.com) → yangi loyiha → **APIs & Services → OAuth consent screen**: *External*, ilova nomi, emailingiz. So'ng **Publish app** (aks holda faqat test foydalanuvchilar kira oladi).

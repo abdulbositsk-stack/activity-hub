@@ -585,33 +585,17 @@ function viewLogin() {
     ${authState === "notTeacher" ? `<p class="warn-box">⚠ ${esc(t("loginNotTeacher").replace("{email}", authEmail))}</p><button class="btn ghost" id="lgOut">${esc(t("loginOther"))}</button>`
     : `${reason ? `<p class="warn-box">🔒 ${esc(t("loginNeeded"))}</p>` : ""}<p class="muted">${esc(t("loginSub"))}</p>
     <button class="btn lg" type="button" id="lgGoogle" style="width:100%;justify-content:center;background:#fff;color:#1f1f1f;border:1px solid #dadce0;gap:10px">${GOOGLE_SVG}${esc(t("loginGoogle"))}</button>
-    <p class="tiny muted" style="text-align:center;margin:10px 0">${esc(t("loginOrEmail"))}</p>
-    <form id="lgForm" class="grid" style="gap:12px">
-      <div class="field"><label>Email</label><input type="email" name="email" required autocomplete="email"></div>
-      <div class="field"><label>${esc(t("password"))}</label><input type="password" name="password" required minlength="6" autocomplete="current-password"></div>
-      <button class="btn gold lg" type="submit">${esc(t("loginBtn"))}</button>
-      <div class="err" id="lgErr"></div>
-    </form>
-    <p class="tiny muted">${esc(t("loginFirst"))} <a href="../">Activity Hub</a></p>`}
+    <div class="err" id="lgErr"></div>
+    <p class="tiny muted" style="text-align:center;margin-top:10px">${esc(t("loginNoGoogle"))} <a href="https://accounts.google.com/signup" target="_blank" rel="noopener">${esc(t("loginCreateGoogle"))}</a></p>`}
     <div class="guest-or"></div>
     <a class="btn ghost" href="#/quizzes/bank" style="width:100%;justify-content:center">▶ ${esc(t("guestPlay"))}</a>
   </div></div>`;
   $("#lgOut")?.addEventListener("click", async () => { await (await import("./cloud.js")).signOut(); authState = "signedOut"; viewLogin(); });
   $("#lgGoogle")?.addEventListener("click", async (e) => {
-    e.currentTarget.disabled = true;
+    const btn = e.currentTarget; btn.disabled = true;
     try { await (await import("./cloud.js")).signInGoogle(); }
-    catch { $("#lgErr").textContent = t("loginFail"); e.currentTarget.disabled = false; }
+    catch { $("#lgErr").textContent = t("loginFail"); btn.disabled = false; }
   });
-  const f = $("#lgForm"); if (!f) return;
-  f.onsubmit = async (e) => {
-    e.preventDefault(); const btn = f.querySelector("button"); btn.disabled = true; $("#lgErr").textContent = "";
-    try {
-      await (await import("./cloud.js")).signIn(f.email.value.trim().toLowerCase(), f.password.value);
-      await checkAuth();
-      if (authOk) { startSync(); go(""); renderNav(""); } else viewLogin();
-    } catch (err) { $("#lgErr").textContent = /invalid/i.test(err.message) ? t("loginWrong") : t("loginFail"); }
-    btn.disabled = false;
-  };
 }
 
 /* ---------------- start ---------------- */

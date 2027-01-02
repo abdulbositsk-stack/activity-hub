@@ -272,7 +272,7 @@ function renderNav() {
       ${user.isAdmin ? `<a class="btn ghost ${here("#/teachers")}" href="#/teachers">👥 Ustozlar</a>` : ""}
       <a class="btn ghost ${here("#/backup")}" href="#/backup">💾 Zaxira</a>
       ${themeBtn()}
-      <a class="who" href="#/account" title="Parolni o'zgartirish">${esc(user.email)} 🔑</a>
+      <span class="who">${esc(user.email)}</span>
       <button class="btn ghost" id="logout">Chiqish</button>`;
     if (menuBtn) menuBtn.hidden = false;
   }
@@ -304,55 +304,32 @@ function renderLogin() {
       <h1>Activity Hub</h1>
       <p class="muted">Ustozlar uchun o'yinlar, faoliyatlar va materiallar markazi.</p>
       <p>${videoBtn("hub", "▶ Video qo'llanma")}</p>
-      ${api.isDemo ? "" : `<button class="btn google wide" type="button" id="google-btn">${GOOGLE_ICON}<span>Google bilan kirish</span></button>
-      <div class="or-line"><span>yoki email va parol</span></div>`}
-      <form id="login-form">
+      ${api.isDemo ? `<form id="login-form">
         <label>Email<input id="email" type="email" name="email" required placeholder="ustoz@maktab.uz" autocomplete="email"></label>
-        <label>Parol<input id="password" type="password" name="password" minlength="6" placeholder="kamida 6 ta belgi" autocomplete="current-password"></label>
-        <button class="btn primary wide" data-act="login">Kirish</button>
-        ${api.isDemo ? "" : `<button class="btn wide" type="button" data-act="signup">Ro'yxatdan o'tish (birinchi marta)</button>
-        <button class="btn ghost wide small" type="button" data-act="link">Parolsiz: emailga kirish havolasini yuborish</button>`}
-      </form>
+        <button class="btn primary wide" data-act="login">Kirish (sinov rejimi)</button>
+      </form>` : `<button class="btn google wide" type="button" id="google-btn">${GOOGLE_ICON}<span>Google bilan kirish</span></button>
+      <p class="small muted login-help">Kirish uchun Gmail manzilingiz ustozlar roʻyxatida boʻlishi kerak. Administratorga Gmail'ingizni yuboring.</p>
+      <p class="small">Google hisobingiz yoʻqmi? <a href="https://accounts.google.com/signup" target="_blank" rel="noopener">Yangi Google hisob yaratish</a></p>`}
       <p id="login-msg" class="muted small"></p>
       ${TELEGRAM_URL ? `<p class="small">Yangiliklar: ${tgLink("tg-inline")}</p>` : ""}
     </div>
     <div class="login-arena">${arenaCard(true)}</div>`;
-  const form = document.getElementById("login-form");
   const msg = document.getElementById("login-msg");
-  const run = async (act) => {
-    const email = form.email.value.trim().toLowerCase();
-    const password = form.password.value;
-    if (!form.email.reportValidity()) return;
-    if (act !== "link" && !api.isDemo && password.length < 6) {
-      msg.textContent = "Parolni kiriting (kamida 6 ta belgi).";
-      return;
-    }
-    form.querySelectorAll("button").forEach((b) => (b.disabled = true));
-    msg.textContent = "Kuting…";
-    try {
-      const r = act === "signup" ? await api.signUp(email, password)
-        : act === "link" ? await api.signIn(email)
-        : await api.signInPassword(email, password);
-      if (r.immediate) {
-        user = await api.currentUser();
-        return route();
-      }
-      msg.textContent = act === "signup"
-        ? `Deyarli tayyor! ${email} pochtasiga "Confirm your email address" xati yuborildi (Spam papkasini ham tekshiring). Undagi havolani bir marta bosing, keyin har doim parol bilan kirasiz.`
-        : `${email} manziliga kirish havolasi yuborildi. Pochtangizni oching va havolani bosing.`;
-    } catch (err) {
-      msg.textContent = authError(err);
-    }
-    form.querySelectorAll("button").forEach((b) => (b.disabled = false));
-  };
   const gbtn = document.getElementById("google-btn");
   if (gbtn) gbtn.onclick = async () => {
     gbtn.disabled = true;
     msg.textContent = "Google sahifasi ochilmoqda…";
     try { await api.signInGoogle(); } catch (err) { msg.textContent = authError(err); gbtn.disabled = false; }
   };
-  form.onsubmit = (e) => { e.preventDefault(); run("login"); };
-  form.querySelectorAll("button[type=button]").forEach((b) => (b.onclick = () => run(b.dataset.act)));
+  const form = document.getElementById("login-form");
+  if (form) form.onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await api.signInPassword(form.email.value.trim().toLowerCase());
+      user = await api.currentUser();
+      route();
+    } catch (err) { msg.textContent = authError(err); }
+  };
 }
 
 function renderAccount() {
