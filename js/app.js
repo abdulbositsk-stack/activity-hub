@@ -377,7 +377,7 @@ function renderNoAccess() {
 
 // ---------- video qo'llanmalar ----------
 // Har bir dastur yoki sahifaning videosi: videos/<kalit>-uz.mp4 va videos/<kalit>-en.mp4
-const VIDEO_TITLES = { hub: "Activity Hub", arena: "Grammarland", lexigo: "LexiGo" };
+const VIDEO_TITLES = { hub: "Activity Hub", arena: "Grammarland", lexigo: "LexiGo", mindmaps: "Speaking MindMap" };
 // Yuklangan o'yinlar uchun video: nomida shu so'z bo'lsa, video tugmasi chiqadi.
 const itemVideo = (item) => (/lexi\s*go/i.test(item?.title || "") ? "lexigo" : "");
 function openVideo(key, lang = "uz") {
@@ -439,6 +439,7 @@ const PROGRAMS = [
     url: "speaking-mindmaps/",
     cover: "speaking-mindmaps/cover.jpg",
     book: "speaking-mindmaps/Students_Book.pdf",
+    video: "mindmaps",
     category: "activity",
     subject: "Ingliz tili",
     tags: ["speaking", "kids", "mindmap"],
