@@ -57,6 +57,10 @@ legend { font-weight: 700; padding: 0 .3rem; }
 
 .login { max-width: 420px; margin: 8vh auto; text-align: center; }
 .login form { text-align: left; }
+.btn.google { background: #fff; color: #1f1f1f; border: 1px solid #dadce0; gap: .6rem; font-weight: 600; }
+.btn.google:hover { background: #f7f8f8; }
+.or-line { display: flex; align-items: center; gap: .6rem; margin: 1rem 0 .25rem; color: var(--muted, #888); font-size: .85rem; }
+.or-line::before, .or-line::after { content: ""; flex: 1; border-top: 1px solid currentColor; opacity: .35; }
 
 .toolbar { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; gap: .6rem; }
 .chips { display: flex; gap: .4rem; flex-wrap: wrap; margin: .9rem 0 1.1rem; }

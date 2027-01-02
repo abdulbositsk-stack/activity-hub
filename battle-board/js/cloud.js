@@ -10,6 +10,11 @@ export async function client() {
   if (!sb) {
     sbP = sbP || createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     sb = await sbP;
+    // Back from Google sign-in: read the session from the address, then tidy the address.
+    if (/access_token|error_description/.test(location.hash)) {
+      await sb.auth.getSession();
+      history.replaceState(null, "", location.pathname + "#/");
+    }
   }
   return sb;
 }
@@ -48,5 +53,15 @@ export async function signIn(email, password) {
   if (error) throw error;
   return data.session;
 }
+// Google sign-in: goes to Google and comes back to this page. The teachers list still decides access.
+export async function signInGoogle() {
+  const c = await client(); if (!c) throw new Error("no_backend");
+  const { error } = await c.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } },
+  });
+  if (error) throw error;
+}
+
 export async function signOut() { const c = await client(); if (c) await c.auth.signOut(); }
 export async function isTeacher() { const c = await client(); if (!c) return false; const { data } = await c.rpc("is_teacher"); return !!data; }

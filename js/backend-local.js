@@ -52,6 +52,7 @@ export async function signIn(email) {
 
 export const signInPassword = (email) => signIn(email);
 export const signUp = (email) => signIn(email);
+export const signInGoogle = async () => { throw new Error("Sinov rejimida Google bilan kirish yo'q."); };
 export async function setPassword() {}
 
 export async function signOut() {

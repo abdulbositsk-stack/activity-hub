@@ -30,6 +30,17 @@ Mahalliy ishga tushirish: `npx serve .` yoki `python3 -m http.server`.
 4. **Authentication → URL Configuration** da *Site URL* ga saytingiz manzilini yozing (masalan `https://activity-hub.netlify.app`).
 5. Tavsiya: **Authentication → Providers → Email** da "Allow new users to sign up" yoqilgan bo'lsin (kirish havolasi uchun kerak). Ro'yxatda yo'q odamlar baribir hech narsani ko'ra olmaydi.
 
+### Google bilan kirish (ixtiyoriy)
+Kirish sahifasida (Activity Hub va Grammarland) **"Google bilan kirish"** tugmasi bor. Ustoz parolsiz, bitta tugma bilan kiradi.
+Kim ichkariga kira olishini baribir **Ustozlar** ro'yxati hal qiladi: ro'yxatda yo'q Gmail "Ruxsat yo'q" sahifasini ko'radi.
+Yoqish uchun:
+1. [console.cloud.google.com](https://console.cloud.google.com) → yangi loyiha → **APIs & Services → OAuth consent screen**: *External*, ilova nomi, emailingiz. So'ng **Publish app** (aks holda faqat test foydalanuvchilar kira oladi).
+2. **Credentials → Create credentials → OAuth client ID** → *Web application*.
+   *Authorized redirect URIs* ga Supabase'dagi manzilni yozing: `https://<loyiha>.supabase.co/auth/v1/callback`.
+3. Chiqqan **Client ID** va **Client secret** ni Supabase → **Authentication → Sign In / Providers → Google** ga yozing va yoqing.
+4. Supabase → **Authentication → URL Configuration → Redirect URLs** ga saytingiz manzillarini qo'shing
+   (masalan `https://activityhub.uz/**`).
+
 ### 3. Joylash
 - **Netlify**: "Add new site → Import from GitHub" → shu repo. Build buyrug'i kerak emas.
 - **Vercel**: "New Project" → shu repo → Framework: *Other*.
